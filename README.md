@@ -1,6 +1,6 @@
 # ¿A esta edad puedo…?
 
-Juego: a cada uno le toca una edad entre 1 y 95 años. Todos la ven, menos vos.
+Juego: a cada uno le toca una edad entre 1 y 105 años. Todos la ven, menos vos.
 
 **Jugar:** https://diegosan8.github.io/a-esta-edad/
 

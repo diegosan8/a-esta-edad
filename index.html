@@ -50,6 +50,10 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 #pick{max-height:45vh;overflow:auto;margin:0 0 16px}
 #pick label{display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere}#pick input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--pink)}
 @media(prefers-reduced-motion:reduce){.card i{transition:none}}
+#clock{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:10px 14px;margin:0 0 14px;box-shadow:0 4px 0 #23103d}
+#secs{flex:1;font-size:52px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+#clock.low{background:var(--pink);color:#fff}
+#start{width:100%;margin:0 0 14px}
 #idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
 #net{font-size:14px;margin:0 0 10px}
 #err{color:#a00036;font-weight:700}
@@ -62,7 +66,7 @@ dialog::backdrop{background:#23103dbb}
 <main>
   <section id="home">
     <h1>¿A esta edad puedo…?</h1>
-    <p id="intro">Te toca una edad entre 1 y 95 años. Todos la ven, menos vos. Preguntá qué podés hacer y adivinala.</p>
+    <p id="intro">Te toca una edad entre 1 y 105 años. Todos la ven, menos vos. Preguntá qué podés hacer y adivinala.</p>
     <p id="who" hidden></p>
     <form id="form">
       <label for="name">Tu nombre</label>
@@ -74,6 +78,9 @@ dialog::backdrop{background:#23103dbb}
 
   <section id="room" hidden>
     <p id="net" role="status">Conectando…</p>
+    <div id="clock" hidden><span id="secs" role="timer"></span><button id="stop" hidden>Detener</button></div>
+    <button class="soft" id="start" hidden>Iniciar turno de 30 segundos</button>
+    <p id="mute" hidden>Tocá la pantalla para activar el sonido del reloj.</p>
     <div id="me">
       <div id="hello"></div>
       <div id="age">?</div>
@@ -104,24 +111,27 @@ dialog::backdrop{background:#23103dbb}
 // Sin servidor propio: los mensajes van cifrados (la clave sale del link) por dos relays MQTT públicos a la vez.
 const BROKERS = window.TEST_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/'];
 const $ = id => document.getElementById(id);
-// Cada idea lleva la edad (o edades) en que la respuesta cambia. Se sugieren solo las que cambian a 5 años o menos de la que te tocó.
-const since = (year, age = 0) => new Date().getFullYear() - year + age;
+// Salen al azar, sin relación con la edad que tocó, para no dar pistas.
 const IDEAS = [
-  ['caminar solo', 1], ['comerme un choripán', 2], ['usar pañales', 3], ['tomar la mamadera', 3], ['dormir en una cuna', 3], ['hablar de corrido', 3], ['ir al jardín', 3, 6],
-  ['andar en bici sin rueditas', 6], ['atarme los cordones', 6], ['ir a la primaria', 6, 12], ['leer un libro solo', 7], ['esperar al Ratón Pérez', 5, 11], ['bañarme solo', 7], ['subirme a una montaña rusa', 9],
-  ['creer en Papá Noel', 9], ['entrar a un pelotero', 10], ['cruzar la avenida solo', 10], ['prender el horno', 11], ['quedarme solo en casa', 12], ['viajar solo en colectivo', 12],
-  ['ir a la secundaria', 12, 18], ['afeitarme o depilarme', 13], ['ir a una matiné', 13, 17], ['votar', 16], ['ir de viaje de egresados', 17], ['sacar el registro', 17], ['comprar un fernet', 18], ['hacerme un tatuaje sin permiso', 18], ['entrar a un casino', 18],
-  ['vivir solo', 20], ['recibirme de médico', 24], ['ser diputado', 25], ['debutar en Primera', 17, 30], ['salir hasta las 7 y trabajar al otro día', 28], ['ser presidente', 30], ['seguir viviendo con mis viejos sin que me carguen', 28], ['ir a un after sin sentirme viejo', 32],
-  ['jugar un Mundial', 18, 38], ['decir que soy joven', 36], ['ser jugador de Primera', 38], ['tener un hijo en la secundaria', 35], ['anotarme en un torneo de veteranos', 35], ['hacer una locura por la crisis de los 40', 40], ['tener la primera cana', 35], ['hacerme el pendejo en un boliche', 40],
-  ['tener un hijo mayor de edad', 42], ['necesitar anteojos para leer el menú', 45], ['decir "en mi época"', 45], ['festejar las bodas de plata', 50], ['hacer la vertical', 50], ['ser abuelo', 50], ['tener un hijo de 30', 55], ['jugar al fútbol 5 sin romperme', 55],
-  ['tener suegros y yernos a la vez', 54], ['acordarme del Mundial 74', since(1974, 5)], ['tener un hijo de 35', 60], ['volver a salir a boliches', 57], ['jubilarme', 60, 65], ['contar los años que faltan para jubilarme', 55, 65], ['viajar con descuento de jubilado', 63], ['tener nietos en la secundaria', 65], ['cobrar la jubilación', 65], ['correr una maratón', 65], ['tener un hijo de 40', 65],
-  ['no votar sin que me multen', 70], ['ir a bailar al centro de jubilados', 68], ['festejar las bodas de oro', 75], ['tener bisnietos', 78], ['tener un hijo jubilado', 87], ['manejar en la ruta de noche', 78], ['subir tres pisos por escalera', 78], ['cuidar a los nietos toda la tarde', 80],
-  ['festejar las bodas de diamante', 84], ['vivir solo sin que mis hijos se preocupen', 83], ['soplar 90 velitas', 90], ['tener un hijo de 70', 93], ['tener tataranietos', 95], ['llegar a los 100 en menos de una década', 91],
-  ['acordarme del Mundial de Qatar', since(2022, 5)], ['ser más viejo que TikTok', since(2016)], ['ser más viejo que WhatsApp', since(2009)], ['ser más viejo que YouTube', since(2005)], ['acordarme del 2001', since(2001, 5)], ['ser más viejo que Google', since(1998)],
-  ['acordarme de los penales de Goyco en el 90', since(1990, 5)], ['haber visto a Maradona en México 86', since(1986, 5)], ['acordarme de la vuelta de la democracia', since(1983, 5)], ['acordarme del Mundial 78', since(1978, 5)], ['acordarme de la llegada a la Luna', since(1969, 5)], ['haber bailado a los Beatles cuando eran novedad', since(1964, 12)],
-  ['ser más viejo que Mafalda', since(1964)], ['ser más viejo que la tele argentina', since(1951)], ['haber nacido en vida de Evita', since(1952)], ['ser más viejo que la Bombonera', since(1940)], ['ser más viejo que el Monumental', since(1938)], ['ser más viejo que el Obelisco', since(1936)], ['haber nacido en vida de Gardel', since(1935)], ['ser más viejo que los Mundiales', since(1930)]
+  'caminar solo', 'comerme un choripán', 'usar pañales', 'tomar la mamadera', 'dormir en una cuna', 'hablar de corrido',
+  'ir al jardín', 'andar en bici sin rueditas', 'atarme los cordones', 'ir a la primaria', 'leer un libro solo', 'esperar al Ratón Pérez',
+  'bañarme solo', 'subirme a una montaña rusa', 'creer en Papá Noel', 'entrar a un pelotero', 'cruzar la avenida solo', 'prender el horno',
+  'quedarme solo en casa', 'viajar solo en colectivo', 'ir a la secundaria', 'afeitarme o depilarme', 'ir a una matiné', 'votar',
+  'ir de viaje de egresados', 'sacar el registro', 'comprar un fernet', 'hacerme un tatuaje sin permiso', 'entrar a un casino', 'vivir solo',
+  'recibirme de médico', 'ser diputado', 'debutar en Primera', 'salir hasta las 7 y trabajar al otro día', 'ser presidente', 'seguir viviendo con mis viejos sin que me carguen',
+  'ir a un after sin sentirme viejo', 'jugar un Mundial', 'decir que soy joven', 'ser jugador de Primera', 'tener un hijo en la secundaria', 'anotarme en un torneo de veteranos',
+  'hacer una locura por la crisis de los 40', 'tener la primera cana', 'hacerme el pendejo en un boliche', 'tener un hijo mayor de edad', 'necesitar anteojos para leer el menú', 'decir "en mi época"',
+  'festejar las bodas de plata', 'hacer la vertical', 'ser abuelo', 'tener un hijo de 30', 'jugar al fútbol 5 sin romperme', 'tener suegros y yernos a la vez',
+  'acordarme del Mundial 74', 'tener un hijo de 35', 'volver a salir a boliches', 'jubilarme', 'contar los años que faltan para jubilarme', 'viajar con descuento de jubilado',
+  'tener nietos en la secundaria', 'cobrar la jubilación', 'correr una maratón', 'tener un hijo de 40', 'no votar sin que me multen', 'ir a bailar al centro de jubilados',
+  'festejar las bodas de oro', 'tener bisnietos', 'tener un hijo jubilado', 'manejar en la ruta de noche', 'subir tres pisos por escalera', 'cuidar a los nietos toda la tarde',
+  'festejar las bodas de diamante', 'vivir solo sin que mis hijos se preocupen', 'soplar 90 velitas', 'tener un hijo de 70', 'tener tataranietos', 'llegar a los 100 en menos de una década',
+  'acordarme del Mundial de Qatar', 'ser más viejo que TikTok', 'ser más viejo que WhatsApp', 'ser más viejo que YouTube', 'acordarme del 2001', 'ser más viejo que Google',
+  'acordarme de los penales de Goyco en el 90', 'haber visto a Maradona en México 86', 'acordarme de la vuelta de la democracia', 'acordarme del Mundial 78', 'acordarme de la llegada a la Luna', 'haber bailado a los Beatles cuando eran novedad',
+  'ser más viejo que Mafalda', 'ser más viejo que la tele argentina', 'haber nacido en vida de Evita', 'ser más viejo que la Bombonera', 'ser más viejo que el Monumental', 'ser más viejo que el Obelisco',
+  'haber nacido en vida de Gardel', 'ser más viejo que los Mundiales', 'pasar los 100 y seguir bailando', 'salir en el diario por mi cumpleaños'
 ];
-let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, peek = '', peekAt = 0, peekTimer;
+let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, clock = { k:0, end:0 }, tick, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -132,11 +142,11 @@ function ageOf(id){
   let h = 2166136261;
   for (const c of code + '|' + round + '|' + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
-  return 1 + (h >>> 0) % 95;
+  return 1 + (h >>> 0) % 105;
 }
 
 // Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
-const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins });
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())] });
 async function send(){
   clearTimeout(pending); pending = 0;
   if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
@@ -163,6 +173,10 @@ async function receive(buf){
   const w = m.w && typeof m.w === 'object' ? m.w : {};
   for (const r in w) if (/^\d+$/.test(r) && Array.isArray(w[r]) && !wins[r]){ wins[r] = w[r].filter(x => typeof x === 'string'); news = true; }
   for (const r in wins) if (!w[r]) more = true;
+  // Viaja el tiempo que falta y no la hora, porque los relojes de los celulares no coinciden.
+  const [k, left] = Array.isArray(m.t) ? m.t : [0, 0];
+  if (Number.isInteger(k) && k > clock.k && Number.isFinite(left)) setClock(k, Math.min(left, TURN));
+  else if (!(k >= clock.k)) more = true;
   if (m.n < round) more = true;
   if (more){ if (!pending) pending = setTimeout(send, 100 + Math.random() * 500); } else { clearTimeout(pending); pending = 0; }
   if (m.n > round) setRound(m.n);
@@ -173,7 +187,7 @@ async function receive(buf){
     if (me && who.length) notice(who);
   }
 }
-function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins }); }
+function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins, clock }); }
 
 function setRound(n){
   round = n; shown = false; names = []; hide();
@@ -192,7 +206,7 @@ async function open(c){
   round = store.get('ronda-' + c) || 1;
   me = store.get('sala-' + c);
   players = store.get('gente-' + c) || {};
-  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; }
+  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; }
   if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
   clients = BROKERS.map(url => {
     const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
@@ -215,9 +229,8 @@ function draw(){
     $('who').textContent = 'Ya están: ' + others.map(([, p]) => p.name).join(', ') + '.';
     return;
   }
-  if (ideaKey !== me.id + '|' + round) idea();
   $('hello').textContent = me.name + ', ronda ' + round + (isAdmin() ? ' (sos el admin)' : '');
-  $('next').hidden = !isAdmin();
+  $('next').hidden = !isAdmin(); if ($('secs').textContent !== '¡Tiempo!' || $('clock').hidden) paint();
   $('how').hidden = !others.length;
   $('age').textContent = shown ? ageOf(me.id) : '?';
   const seen = players[me.id].seen === round;
@@ -248,6 +261,49 @@ function draw(){
   $('log').hidden = !Object.keys(wins).length;
   $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r); return e; }));
 }
+// Reloj del turno: lo maneja el admin y suena en cada celular.
+const TURN = 30000;
+let audio, wake;
+function setClock(k, left){ clock = { k, end:left > 0 ? Date.now() + left : 0 }; save(); run(); }
+function run(){
+  clearInterval(tick); $('clock').classList.remove('low');
+  if (me && clock.end > Date.now()){
+    tick = setInterval(paint, 200);
+    navigator.wakeLock?.request('screen').then(w => { wake?.release(); wake = w; }).catch(() => {});
+  } else { wake?.release(); wake = null; }
+  paint();
+}
+function paint(){
+  const left = clock.end - Date.now(), on = !!me && left > 0;
+  if (!on && clock.end && me && left > -3000 && $('secs').dataset.k !== String(clock.k)){
+    $('secs').dataset.k = clock.k; clearInterval(tick); $('secs').textContent = '¡Tiempo!'; $('stop').hidden = true; alarm();
+    tick = setTimeout(() => { $('clock').classList.remove('low'); wake?.release(); wake = null; paint(); }, 4000);
+    return;
+  }
+  if (on){ $('secs').textContent = Math.ceil(left / 1000); $('clock').classList.toggle('low', left <= 5000); }
+  $('clock').hidden = !on; $('stop').hidden = !isAdmin(); $('start').hidden = on || !isAdmin();
+  $('mute').hidden = !on || audio?.state === 'running';
+}
+// Los navegadores solo dejan sonar después de un toque en la página.
+function unlock(){
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch {}
+}
+for (const e of ['pointerup', 'click', 'keydown']) addEventListener(e, unlock, true);
+function alarm(){
+  navigator.vibrate?.([400, 150, 400, 150, 700]);
+  if (audio?.state !== 'running') return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone: suena aunque esté en silencio
+  [0, .35, .7, 1.05].forEach((t, n) => {
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t, d = n === 3 ? .8 : .25;
+    o.type = 'square'; o.frequency.value = n === 3 ? 1175 : 880;
+    g.gain.setValueAtTime(.5, at); g.gain.setValueAtTime(.5, at + d - .05); g.gain.linearRampToValueAtTime(0, at + d);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + d);
+  });
+  setTimeout(() => { try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} }, 2500);
+}
 // Tarjetas: un toque muestra la edad 3 segundos; con el dedo apoyado, hasta soltar.
 function show(id){ clearTimeout(peekTimer); peek = id; turn(); }
 function hide(){ clearTimeout(peekTimer); peek = ''; peekAt = 0; turn(); }
@@ -256,7 +312,7 @@ function turn(){ for (const li of $('list').children) li.classList.toggle('up', 
 addEventListener('pointerup', () => { if (!peekAt) return; const held = Date.now() - peekAt > 350; peekAt = 0; held ? hide() : later(); });
 addEventListener('pointercancel', () => { if (peekAt) hide(); });
 addEventListener('blur', () => { if (peek) hide(); });
-function screen(){ $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); }
+function screen(){ $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); run(); }
 function remove(id){ const p = players[id]; players[id] = { ...p, v:p.v + 1, out:true }; save(); send(); draw(); }
 function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3000); }
 function ask(t, fn){ $('q').textContent = t; $('yes').onclick = () => { $('dlg').close(); fn(); }; $('dlg').showModal(); }
@@ -266,17 +322,10 @@ function notice(who){
   $('noteText').textContent = join(names) + (names.length > 1 ? ' ya saben su edad.' : ' ya sabe su edad.');
   if (!$('note').open) $('note').showModal();
 }
-let ideaKey = '', deck = [];
+let deck = [];
 function idea(){
-  if (!me) return;
-  const k = me.id + '|' + round, last = $('idea').textContent;
-  if (k !== ideaKey || !deck.length){
-    const mine = ageOf(me.id);
-    deck = IDEAS.filter(([, ...ages]) => ages.some(a => Math.abs(a - mine) <= 5)).map(([t]) => '¿A mi edad puedo ' + t + '?').sort(() => Math.random() - .5);
-    if (deck[deck.length - 1] === last) deck.reverse();
-    ideaKey = k;
-  }
-  $('idea').textContent = deck.pop();
+  if (!deck.length) deck = IDEAS.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  $('idea').textContent = '¿A mi edad puedo ' + deck.pop() + '?';
 }
 
 $('form').onsubmit = async e => {
@@ -310,10 +359,13 @@ $('next').onclick = () => {
   $('pick').replaceChildren(...live().map(([id, p]) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = id; l.append(c, p.name); return l; }));
   label(); $('end').showModal();
 };
+$('start').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, TURN); send(); } };
+$('stop').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, 0); send(); } };
 $('endNo').onclick = () => $('end').close();
 $('endYes').onclick = () => {
   if (!isAdmin()) return $('end').close();
   wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
+  if (clock.end > Date.now()) setClock(clock.k + 1, 0);
   save(); setRound(round + 1); send();
 };
 $('leave').onclick = () => {
@@ -335,7 +387,7 @@ $('share').onclick = () => {
 addEventListener('hashchange', () => location.reload());
 document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); if (!document.hidden) for (const c of clients) c.connected ? send() : c.reconnect(); });
 addEventListener('DOMContentLoaded', async () => {
-  $('name').value = store.get('nombre') || '';
+  $('name').value = store.get('nombre') || ''; idea();
   const c = location.hash.slice(1);
   if (/^[a-z0-9]{6,20}$/.test(c)) await open(c);
   screen();
