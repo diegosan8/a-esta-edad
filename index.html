@@ -48,7 +48,7 @@ label{font-weight:700}
 #rank{list-style:none;margin:0 0 10px;padding:0}#rank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px solid color-mix(in srgb,var(--ink) 25%,transparent);font-weight:700}
 #rank span{overflow-wrap:anywhere}
 details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
-#pick{max-height:28vh;overflow:auto;margin:0 0 16px}
+#pick{max-height:34vh;overflow:auto;margin:0 0 16px}
 #pick label{display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere}#pick input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--pink)}
 @media(prefers-reduced-motion:reduce){.card i{transition:none}}
 #clock{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:10px 14px;margin:0 0 14px;box-shadow:0 4px 0 var(--ink)}
@@ -56,6 +56,12 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 #clock.low{background:var(--low);color:#fff}
 #start{width:100%;margin:0 0 14px}
 #notes{display:block;width:100%;min-height:104px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 4px}
+#pick .guess{padding:0 0 10px}#pick .guess>div{display:flex;align-items:center;gap:10px}#pick .guess label{flex:1}
+#pick .guess input.said{width:150px;height:auto;min-height:46px;font-size:17px;padding:6px 10px;flex:none;border:3px solid var(--ink)}
+#pick .guess p{margin:2px 0 0 36px;font-size:15px}
+#end{padding-bottom:0}#end form>.row{position:sticky;bottom:0;background:#fff;padding:12px 0 18px}
+#score{list-style:none;margin:0 0 16px;padding:0;max-height:55vh;overflow:auto}#score li{padding:10px 0;border-bottom:2px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+#score strong{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}#score strong span:last-child{flex:none}#score li.top strong{font-size:20px;color:var(--pink)}
 #age.long{font-size:clamp(34px,11vw,54px);line-height:1.1;padding:22px 0}
 .card b.long{font-size:23px;line-height:1.15;padding:6px}
 #range{font-size:14px}
@@ -125,7 +131,8 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"><p id="q"></p><div class="row"><button class="soft" id="no">Cancelar</button><button id="yes">Sí</button></div></dialog>
 
-<dialog id="end"><form method="dialog"><p id="endQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><p>Tildá a quienes acertaron, si hubo. </p><div id="pick"></div><fieldset class="modes" id="endMode"></fieldset><div class="row"><button type="button" class="soft" id="endNo">Cancelar</button><button type="button" id="endYes"></button></div></form></dialog>
+<dialog id="end"><form method="dialog"><p id="endQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><p id="endP"></p><div id="pick"></div><fieldset class="modes" id="endMode"></fieldset><div class="row"><button type="button" class="soft" id="endNo">Cancelar</button><button type="button" id="endYes"></button></div></form></dialog>
+<dialog id="results"><p id="resQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><ol id="score"></ol><div class="row"><button id="resOk">Entendido</button></div></dialog>
 <dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
@@ -203,6 +210,7 @@ function picker(box, onchange){
     }
   };
 }
+let res = {}, dirty = false; // res: lo que dijo y lo que tenía cada uno, por ronda del modo plata
 let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, clock = { k:0, end:0 }, tick, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -223,12 +231,29 @@ function moneyOf(id){
   const x = max / lo > 100 ? lo * (max / lo) ** u : min + (max - min) * u;
   let step = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, x))) - 1);
   while (step > 1 && (max - min) / step < 20) step /= 10;
-  return Math.min(max, Math.max(min, Math.round(x / step) * step));
+  return Math.min(max, Math.max(1, min, Math.round(x / step) * step));
+}
+const off = ([, said, had]) => Math.abs(said - had) / had * 100;
+const pct = x => (x < 10 ? String(Math.round(x * 10) / 10).replace('.', ',') : dots(Math.round(x))) + ' %';
+const sorted = s => [...s.rows].sort((a, b) => off(a) - off(b));
+const offText = r => r[1] === r[2] ? 'Justo' : pct(off(r)) + (r[1] > r[2] ? ' de más' : ' de menos');
+const okRes = s => !!s && Number.isInteger(s.v) && !!COINS[s.cur] && Array.isArray(s.rows) && s.rows.every(r => Array.isArray(r) && typeof r[0] === 'string' && Number.isInteger(r[1]) && r[1] >= 0 && Number.isInteger(r[2]) && r[2] > 0);
+const recent = (o, n) => Object.fromEntries(Object.entries(o).filter(([r]) => r > n - 10)); // detalle de las últimas 10 rondas
+function results(r){
+  $('resQ').textContent = 'Resultados de la ronda ' + r;
+  const s = res[r], best = Math.min(...s.rows.map(off));
+  $('score').replaceChildren(...sorted(s).map(x => {
+    const li = document.createElement('li'), a = document.createElement('strong'), n = document.createElement('span'), d = document.createElement('span'), t = document.createElement('div');
+    if (off(x) === best) li.className = 'top';
+    n.textContent = nameOf(x[0]); d.textContent = offText(x); a.append(n, d);
+    t.textContent = 'Dijo ' + money(x[1], s.cur) + ', tenía ' + money(x[2], s.cur); li.append(a, t); return li;
+  }));
+  if (!$('results').open) $('results').showModal();
 }
 const valueText = id => cfg.m === 'edad' ? String(ageOf(id)) : money(moneyOf(id), cfg.cur);
 
 // Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
-const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())], g:cfg });
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())], g:cfg, s:recent(res, round) });
 async function send(){
   clearTimeout(pending); pending = 0;
   if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
@@ -250,6 +275,9 @@ async function receive(buf){
     else if (seen > (old.seen || 0)){ old.seen = seen; news = true; if (seen === now && !old.out && id !== me?.id) who.push(old.name); }
   }
   for (const id in players) if (!got[id] || got[id][0] < players[id].v || got[id][1] < (players[id].seen || 0)) more = true;
+  const s = m.s && typeof m.s === 'object' ? m.s : {}, from = Math.max(round, m.n) - 10; let tell = 0;
+  for (const r in s) if (/^\d+$/.test(r) && r > from && okRes(s[r]) && s[r].v > (res[r]?.v || 0)){ res[r] = s[r]; news = true; if (+r >= round) tell = +r; }
+  for (const r in res) if (r > from && !(s[r]?.v >= res[r].v)) more = true;
   const was = cfg.m;
   if (okCfg(m.g) && m.g.v > cfg.v){ cfg = { v:m.g.v, m:m.g.m, min:m.g.min, max:m.g.max, cur:m.g.cur }; news = true; paintMode(); }
   else if (cfg.v > (m.g?.v || 0)) more = true;
@@ -270,9 +298,10 @@ async function receive(buf){
     if (me && players[me.id].out){ me = null; store.set('sala-' + code, null); screen(); toast('Te sacaron de la sala. Podés volver a entrar.'); }
     draw();
     if (me && who.length) notice(who);
+    if (me && tell) results(tell);
   }
 }
-function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins, clock, cfg }); }
+function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins, clock, cfg, res:recent(res, round) }); }
 
 function setRound(n, changed){
   round = n; shown = false; names = []; hide();
@@ -282,7 +311,7 @@ function setRound(n, changed){
 }
 const nameOf = id => players[id]?.name || 'Alguien';
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
-function winners(r){ const w = wins[r].map(nameOf); return w.length ? (w.length > 1 ? 'Acertaron ' : 'Acertó ') + join(w) : 'Nadie acertó'; }
+function winners(r){ const w = wins[r].map(nameOf), many = w.length > 1; return w.length ? (res[r] ? (many ? 'Ganaron ' : 'Ganó ') : (many ? 'Acertaron ' : 'Acertó ')) + join(w) : res[r] ? 'Sin ganador' : 'Nadie acertó'; }
 const isAdmin = () => !!me && admin.id === me.id;
 
 async function open(c){
@@ -291,7 +320,7 @@ async function open(c){
   round = store.get('ronda-' + c) || 1;
   me = store.get('sala-' + c);
   players = store.get('gente-' + c) || {};
-  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; if (okCfg(x.cfg)) cfg = x.cfg; }
+  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; if (okCfg(x.cfg)) cfg = x.cfg; if (x.res) res = x.res; }
   if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
   clients = BROKERS.map(url => {
     const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
@@ -348,7 +377,7 @@ function draw(){
   $('nowins').hidden = !!top.length;
   $('rank').replaceChildren(...top.map(({ n, c }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('strong'); a.textContent = n; b.textContent = c; li.append(a, b); return li; }));
   $('log').hidden = !Object.keys(wins).length;
-  $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r); return e; }));
+  $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r) + (res[r] ? '. ' + sorted(res[r]).map(x => nameOf(x[0]) + ' ' + offText(x).toLowerCase()).join(', ') : ''); return e; }));
 }
 // Apuntes: quedan solo en este celular, nunca se mandan a la sala.
 let notesKey = '';
@@ -463,6 +492,7 @@ $('form').onsubmit = async e => {
   } catch { $('err').textContent = 'No se pudo conectar. Revisá internet y recargá la página.'; $('err').hidden = false; }
   finally { $('go').disabled = false; }
 };
+$('resOk').onclick = () => $('results').close();
 $('ok').onclick = () => $('note').close();
 $('note').onclose = () => { names = []; };
 $('reveal').onclick = () => {
@@ -470,13 +500,38 @@ $('reveal').onclick = () => {
   const p = players[me.id], show = () => { shown = true; if (p.seen !== round){ p.seen = round; save(); send(); } draw(); };
   p.seen === round ? show() : ask('¿Querés ver ' + M().yours + '? Les avisa a todos y no jugás hasta la próxima ronda.', show);
 };
+const guesses = () => [...document.querySelectorAll('#pick .guess')].map(b => [b.dataset.id, b.querySelector('.said').value.replace(/\D/g, '')]).filter(g => g[1]).map(([id, n]) => [id, Number(n), moneyOf(id)]);
+function label(){
+  const none = !$('pick').querySelector(':checked'), next = 'mpezar ronda ' + (round + 1);
+  $('endYes').textContent = dirty && guesses().length ? 'Calcular y mostrar a todos' : !none ? 'E' + next : (cfg.m === 'plata' ? 'Sin ganador, e' : 'Nadie acertó, e') + next;
+}
+// Muestra la diferencia de cada uno y tilda al más cercano (o a los empatados).
+function showOff(){
+  const rows = res[round].rows, best = Math.min(...rows.map(off));
+  for (const b of document.querySelectorAll('#pick .guess')){
+    const r = rows.find(x => x[0] === b.dataset.id), t = b.querySelector('p');
+    b.querySelector('[type=checkbox]').checked = !!r && off(r) === best;
+    t.hidden = !r; if (r) t.textContent = 'Tenía ' + money(r[2], res[round].cur) + '. ' + offText(r) + '.';
+  }
+}
 function endRound(swap){
   if (!isAdmin()) return;
   endPick.set(swap ? { ...cfg, m:cfg.m === 'edad' ? 'plata' : 'edad' } : cfg);
-  $('endQ').textContent = '¿Alguien acertó en la ronda ' + round + '?';
-  const label = () => { $('endYes').textContent = ($('pick').querySelector(':checked') ? '' : 'Nadie acertó, ') + ($('pick').querySelector(':checked') ? 'Empezar' : 'empezar') + ' ronda ' + (round + 1); };
+  const plata = cfg.m === 'plata', old = res[round];
+  dirty = false;
+  $('endQ').textContent = plata ? 'Fin de la ronda ' + round : '¿Alguien acertó en la ronda ' + round + '?';
+  $('endP').textContent = plata ? 'Poné cuánto dijo cada uno, en ' + COINS[cfg.cur][0].toLowerCase() + '. Queda tildado el más cercano; si no ganó nadie, destildalo.' : 'Tildá a quienes acertaron, si hubo.';
+  $('pick').replaceChildren(...live().map(([id, p]) => {
+    const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = id; l.append(c, p.name);
+    if (!plata) return l;
+    const box = document.createElement('div'), top = document.createElement('div'), n = document.createElement('input'), t = document.createElement('p');
+    box.className = 'guess'; box.dataset.id = id; n.className = 'said'; n.inputMode = 'numeric'; n.autocomplete = 'off'; n.placeholder = 'Cuánto dijo'; n.setAttribute('aria-label', 'Cuánto dijo ' + p.name);
+    const had = old?.rows.find(r => r[0] === id); if (had) n.value = dots(had[1]);
+    n.oninput = () => { const d = n.value.replace(/\D/g, ''); n.value = d && dots(Math.min(Number(d), MAX * 1000)); t.hidden = true; dirty = true; label(); };
+    t.hidden = true; top.append(l, n); box.append(top, t); return box;
+  }));
+  if (plata && old) showOff();
   $('pick').onchange = label;
-  $('pick').replaceChildren(...live().map(([id, p]) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = id; l.append(c, p.name); return l; }));
   label(); $('end').showModal();
 }
 $('next').onclick = () => endRound(false);
@@ -486,6 +541,10 @@ $('stop').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, 0); send(); } 
 $('endNo').onclick = () => $('end').close();
 $('endYes').onclick = () => {
   if (!isAdmin()) return $('end').close();
+  if (dirty && guesses().length){
+    res[round] = { v:(res[round]?.v || 0) + 1, cur:cfg.cur, rows:guesses() };
+    dirty = false; showOff(); label(); save(); send(); draw(); return;
+  }
   const g = endPick.get(), was = cfg.m; if (!g) return;
   if (['m', 'min', 'max', 'cur'].some(k => g[k] !== cfg[k])){ cfg = { ...g, v:cfg.v + 1 }; paintMode(); }
   wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
