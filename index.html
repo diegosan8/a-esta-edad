@@ -104,7 +104,23 @@ dialog::backdrop{background:#23103dbb}
 // Sin servidor propio: los mensajes van cifrados (la clave sale del link) por dos relays MQTT públicos a la vez.
 const BROKERS = window.TEST_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/'];
 const $ = id => document.getElementById(id);
-const IDEAS = ['manejar un auto','ir al jardín','jubilarme','tomarme un fernet','hacer la vertical','votar','salir a bailar hasta las 6','cruzar la calle solo','tener nietos','jugar en Primera','usar pañales','subirme a una montaña rusa','casarme','creer en Papá Noel','tener Instagram','viajar gratis en colectivo','dormir la siesta obligado','correr una maratón','quedarme solo en casa','pedir un crédito a 30 años','entrar a un pelotero','contar anécdotas de los 80','hacerme un tatuaje','ir de viaje de egresados','comer un asado entero'];
+// Cada idea lleva la edad (o edades) en que la respuesta cambia. Se sugieren solo las que cambian a 5 años o menos de la que te tocó.
+const since = (year, age = 0) => new Date().getFullYear() - year + age;
+const IDEAS = [
+  ['caminar solo', 1], ['comerme un choripán', 2], ['usar pañales', 3], ['tomar la mamadera', 3], ['dormir en una cuna', 3], ['hablar de corrido', 3], ['ir al jardín', 3, 6],
+  ['andar en bici sin rueditas', 6], ['atarme los cordones', 6], ['ir a la primaria', 6, 12], ['leer un libro solo', 7], ['esperar al Ratón Pérez', 5, 11], ['bañarme solo', 7], ['subirme a una montaña rusa', 9],
+  ['creer en Papá Noel', 9], ['entrar a un pelotero', 10], ['cruzar la avenida solo', 10], ['prender el horno', 11], ['quedarme solo en casa', 12], ['viajar solo en colectivo', 12],
+  ['ir a la secundaria', 12, 18], ['afeitarme o depilarme', 13], ['ir a una matiné', 13, 17], ['votar', 16], ['ir de viaje de egresados', 17], ['sacar el registro', 17], ['comprar un fernet', 18], ['hacerme un tatuaje sin permiso', 18], ['entrar a un casino', 18],
+  ['vivir solo', 20], ['recibirme de médico', 24], ['ser diputado', 25], ['debutar en Primera', 17, 30], ['salir hasta las 7 y trabajar al otro día', 28], ['ser presidente', 30], ['seguir viviendo con mis viejos sin que me carguen', 28], ['ir a un after sin sentirme viejo', 32],
+  ['jugar un Mundial', 18, 38], ['decir que soy joven', 36], ['ser jugador de Primera', 38], ['tener un hijo en la secundaria', 35], ['anotarme en un torneo de veteranos', 35], ['hacer una locura por la crisis de los 40', 40], ['tener la primera cana', 35], ['hacerme el pendejo en un boliche', 40],
+  ['tener un hijo mayor de edad', 42], ['necesitar anteojos para leer el menú', 45], ['decir "en mi época"', 45], ['festejar las bodas de plata', 50], ['hacer la vertical', 50], ['ser abuelo', 50], ['tener un hijo de 30', 55], ['jugar al fútbol 5 sin romperme', 55],
+  ['tener suegros y yernos a la vez', 54], ['acordarme del Mundial 74', since(1974, 5)], ['tener un hijo de 35', 60], ['volver a salir a boliches', 57], ['jubilarme', 60, 65], ['contar los años que faltan para jubilarme', 55, 65], ['viajar con descuento de jubilado', 63], ['tener nietos en la secundaria', 65], ['cobrar la jubilación', 65], ['correr una maratón', 65], ['tener un hijo de 40', 65],
+  ['no votar sin que me multen', 70], ['ir a bailar al centro de jubilados', 68], ['festejar las bodas de oro', 75], ['tener bisnietos', 78], ['tener un hijo jubilado', 87], ['manejar en la ruta de noche', 78], ['subir tres pisos por escalera', 78], ['cuidar a los nietos toda la tarde', 80],
+  ['festejar las bodas de diamante', 84], ['vivir solo sin que mis hijos se preocupen', 83], ['soplar 90 velitas', 90], ['tener un hijo de 70', 93], ['tener tataranietos', 95], ['llegar a los 100 en menos de una década', 91],
+  ['acordarme del Mundial de Qatar', since(2022, 5)], ['ser más viejo que TikTok', since(2016)], ['ser más viejo que WhatsApp', since(2009)], ['ser más viejo que YouTube', since(2005)], ['acordarme del 2001', since(2001, 5)], ['ser más viejo que Google', since(1998)],
+  ['acordarme de los penales de Goyco en el 90', since(1990, 5)], ['haber visto a Maradona en México 86', since(1986, 5)], ['acordarme de la vuelta de la democracia', since(1983, 5)], ['acordarme del Mundial 78', since(1978, 5)], ['acordarme de la llegada a la Luna', since(1969, 5)], ['haber bailado a los Beatles cuando eran novedad', since(1964, 12)],
+  ['ser más viejo que Mafalda', since(1964)], ['ser más viejo que la tele argentina', since(1951)], ['haber nacido en vida de Evita', since(1952)], ['ser más viejo que la Bombonera', since(1940)], ['ser más viejo que el Monumental', since(1938)], ['ser más viejo que el Obelisco', since(1936)], ['haber nacido en vida de Gardel', since(1935)], ['ser más viejo que los Mundiales', since(1930)]
+];
 let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -199,6 +215,7 @@ function draw(){
     $('who').textContent = 'Ya están: ' + others.map(([, p]) => p.name).join(', ') + '.';
     return;
   }
+  if (ideaKey !== me.id + '|' + round) idea();
   $('hello').textContent = me.name + ', ronda ' + round + (isAdmin() ? ' (sos el admin)' : '');
   $('next').hidden = !isAdmin();
   $('how').hidden = !others.length;
@@ -249,7 +266,18 @@ function notice(who){
   $('noteText').textContent = join(names) + (names.length > 1 ? ' ya saben su edad.' : ' ya sabe su edad.');
   if (!$('note').open) $('note').showModal();
 }
-function idea(){ $('idea').textContent = '¿A mi edad puedo ' + IDEAS[Math.random() * IDEAS.length | 0] + '?'; }
+let ideaKey = '', deck = [];
+function idea(){
+  if (!me) return;
+  const k = me.id + '|' + round, last = $('idea').textContent;
+  if (k !== ideaKey || !deck.length){
+    const mine = ageOf(me.id);
+    deck = IDEAS.filter(([, ...ages]) => ages.some(a => Math.abs(a - mine) <= 5)).map(([t]) => '¿A mi edad puedo ' + t + '?').sort(() => Math.random() - .5);
+    if (deck[deck.length - 1] === last) deck.reverse();
+    ideaKey = k;
+  }
+  $('idea').textContent = deck.pop();
+}
 
 $('form').onsubmit = async e => {
   e.preventDefault();
@@ -307,7 +335,7 @@ $('share').onclick = () => {
 addEventListener('hashchange', () => location.reload());
 document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); if (!document.hidden) for (const c of clients) c.connected ? send() : c.reconnect(); });
 addEventListener('DOMContentLoaded', async () => {
-  $('name').value = store.get('nombre') || ''; idea();
+  $('name').value = store.get('nombre') || '';
   const c = location.hash.slice(1);
   if (/^[a-z0-9]{6,20}$/.test(c)) await open(c);
   screen();
