@@ -1,6 +1,9 @@
 # ¿A esta edad puedo…?
 
-Juego: a cada uno le toca una edad entre 1 y 105 años. Todos la ven, menos vos.
+Juego: a cada uno le toca algo que todos ven, menos vos. Hay dos modos:
+
+- **La edad:** entre 1 y 105 años.
+- **La plata:** el admin elige la moneda y el rango.
 
 **Jugar:** https://diegosan8.github.io/a-esta-edad/
 
