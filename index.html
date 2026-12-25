@@ -54,6 +54,7 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 #secs{flex:1;font-size:52px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
 #clock.low{background:var(--pink);color:#fff}
 #start{width:100%;margin:0 0 14px}
+#notes{display:block;width:100%;min-height:104px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 4px}
 #idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
 #net{font-size:14px;margin:0 0 10px}
 #err{color:#a00036;font-weight:700}
@@ -87,6 +88,9 @@ dialog::backdrop{background:#23103dbb}
       <div id="tip">Preguntales a los demás: ¿a mi edad puedo…?</div>
       <div class="row"><button class="soft" id="reveal">Ver mi edad</button><button class="soft" id="next">Nueva ronda</button></div>
     </div>
+    <label for="notes">Mis apuntes</label>
+    <textarea id="notes" rows="3" maxlength="2000" placeholder="Ej.: puedo votar, no puedo jubilarme" aria-describedby="priv"></textarea>
+    <p id="priv" style="font-size:14px">Solo los ves vos. Se borran al empezar otra ronda.</p>
     <div class="row"><button id="share">Invitar por WhatsApp</button><button id="copy" class="soft">Copiar link</button></div>
     <h2 id="count"></h2>
     <p id="how" hidden>Tocá una tarjeta, o mantenela apretada, para ver la edad.</p>
@@ -229,6 +233,7 @@ function draw(){
     $('who').textContent = 'Ya están: ' + others.map(([, p]) => p.name).join(', ') + '.';
     return;
   }
+  notes();
   $('hello').textContent = me.name + ', ronda ' + round + (isAdmin() ? ' (sos el admin)' : '');
   $('next').hidden = !isAdmin(); if ($('secs').textContent !== '¡Tiempo!' || $('clock').hidden) paint();
   $('how').hidden = !others.length;
@@ -261,6 +266,16 @@ function draw(){
   $('log').hidden = !Object.keys(wins).length;
   $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r); return e; }));
 }
+// Apuntes: quedan solo en este celular, nunca se mandan a la sala.
+let notesKey = '';
+function notes(){
+  const k = me.id + '|' + round;
+  if (k === notesKey) return;
+  notesKey = k;
+  const saved = store.get('notas-' + code);
+  $('notes').value = saved?.k === k ? saved.text : '';
+}
+$('notes').oninput = () => store.set('notas-' + code, { k:notesKey, text:$('notes').value });
 // Reloj del turno: lo maneja el admin y suena en cada celular.
 const TURN = 30000;
 let audio, wake;
@@ -372,7 +387,7 @@ $('leave').onclick = () => {
   const heir = live().find(([id]) => id !== me.id);
   ask(isAdmin() && heir ? '¿Salir de la sala? El admin pasa a ser ' + heir[1].name + '.' : '¿Salir de la sala?', () => {
     if (isAdmin()) admin = { id:heir ? heir[0] : '', v:admin.v + 1 };
-    remove(me.id); store.set('sala-' + code, null); me = null; screen();
+    remove(me.id); store.set('sala-' + code, null); store.set('notas-' + code, null); me = null; screen();
   });
 };
 $('no').onclick = () => $('dlg').close();
