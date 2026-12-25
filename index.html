@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿A esta edad puedo?</title>
+<meta name="description" content="Todos ven tu edad menos vos. Preguntá y adiviná cuántos años tenés.">
+<meta name="theme-color" content="#ffd23f">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff2e74'/><text x='16' y='24' font-size='22' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'>?</text></svg>">
+<style>
+:root{color-scheme:light;--bg:#ffd23f;--ink:#23103d;--pink:#e0185f;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 48px}
+h1{font-size:clamp(34px,10vw,52px);line-height:1.02;letter-spacing:-.03em;font-weight:900;margin:0 0 12px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px}
+p{margin:0 0 16px}
+[hidden]{display:none!important}
+button,.btn,input{font:inherit;border-radius:14px;min-height:50px;padding:10px 18px}
+button,.btn{border:0;background:var(--ink);color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+button.main{background:var(--pink);width:100%;font-size:19px}
+button.soft{background:#fff;color:var(--ink)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.55}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+input{width:100%;border:3px solid var(--ink);background:#fff;color:var(--ink);font-size:20px;margin:6px 0 12px}
+label{font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+#me{background:var(--ink);color:#fff;border-radius:24px;padding:20px;text-align:center;margin:4px 0 14px}
+#age{font-size:clamp(88px,30vw,136px);line-height:1;font-weight:900;color:var(--bg);font-variant-numeric:tabular-nums}
+#me .row{margin-top:12px}
+#list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#list li{background:var(--card);border-radius:20px;padding:16px 12px 14px;text-align:center;position:relative}
+#list b{display:block;font-size:60px;line-height:1.05;font-weight:900;color:var(--pink);font-variant-numeric:tabular-nums}
+#list span{font-weight:700;overflow-wrap:anywhere}
+#list button{position:absolute;top:0;right:0;min-height:44px;width:44px;padding:0;background:none;color:#6d6080;font-size:20px}
+#list li.seen{background:#d9d3c3}#list li.seen b,#list li.seen span{color:#6b6474}#list li.seen span{text-decoration:line-through}
+#list small{display:block;font-size:14px;font-weight:700;color:#4d4658}
+#idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
+#net{font-size:14px;margin:0 0 10px}
+#err{color:#a00036;font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;width:max-content;max-width:90vw}
+dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)}
+dialog::backdrop{background:#23103dbb}
+</style>
+</head>
+<body>
+<main>
+  <section id="home">
+    <h1>¿A esta edad puedo…?</h1>
+    <p id="intro">Te toca una edad entre 1 y 95 años. Todos la ven, menos vos. Preguntá qué podés hacer y adivinala.</p>
+    <p id="who" hidden></p>
+    <form id="form">
+      <label for="name">Tu nombre</label>
+      <input id="name" maxlength="20" autocomplete="given-name" required>
+      <p id="err" role="alert" hidden></p>
+      <button class="main" id="go">Crear sala</button>
+    </form>
+  </section>
+
+  <section id="room" hidden>
+    <p id="net" role="status">Conectando…</p>
+    <div id="me">
+      <div id="hello"></div>
+      <div id="age">?</div>
+      <div id="tip">Preguntales a los demás: ¿a mi edad puedo…?</div>
+      <div class="row"><button class="soft" id="reveal">Ver mi edad</button><button class="soft" id="next">Nueva ronda</button></div>
+    </div>
+    <div class="row"><button id="share">Invitar por WhatsApp</button><button id="copy" class="soft">Copiar link</button></div>
+    <h2 id="count"></h2>
+    <ul id="list"></ul>
+    <h2>¿No sabés qué preguntar?</h2>
+    <p id="idea"></p>
+    <div class="row"><button class="soft" id="more">Otra idea</button><button class="soft" id="leave">Salir de la sala</button></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"><p id="q"></p><div class="row"><button class="soft" id="no">Cancelar</button><button id="yes">Sí</button></div></dialog>
+
+<dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+<script>
+// Sin servidor propio: los mensajes van cifrados (la clave sale del link) por dos relays MQTT públicos a la vez.
+const BROKERS = window.TEST_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/'];
+const $ = id => document.getElementById(id);
+const IDEAS = ['manejar un auto','ir al jardín','jubilarme','tomarme un fernet','hacer la vertical','votar','salir a bailar hasta las 6','cruzar la calle solo','tener nietos','jugar en Primera','usar pañales','subirme a una montaña rusa','casarme','creer en Papá Noel','tener Instagram','viajar gratis en colectivo','dormir la siesta obligado','correr una maratón','quedarme solo en casa','pedir un crédito a 30 años','entrar a un pelotero','contar anécdotas de los 80','hacerme un tatuaje','ir de viaje de egresados','comer un asado entero'];
+let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [];
+
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }, set(k, v){ try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k) } catch {} } };
+
+// La edad se calcula igual en todos los celulares a partir de sala + ronda + jugador.
+function ageOf(id){
+  let h = 2166136261;
+  for (const c of code + '|' + round + '|' + id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16;
+  return 1 + (h >>> 0) % 95;
+}
+
+// Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]) });
+async function send(){
+  clearTimeout(pending); pending = 0;
+  if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, new TextEncoder().encode(state())));
+  const out = new Uint8Array(12 + data.length); out.set(iv); out.set(data, 12);
+  for (const c of clients) if (c.connected) c.publish(topic, out, { qos:1 });
+}
+async function receive(buf){
+  let m, more = false, news = false; const raw = new Uint8Array(buf);
+  try { m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:'AES-GCM', iv:raw.slice(0, 12) }, key, raw.slice(12)))) } catch { return }
+  if (!Number.isInteger(m.n) || !Array.isArray(m.p)) return;
+  const got = {}, now = Math.max(round, m.n), who = [];
+  for (const [id, v, name, out, s] of m.p){
+    if (typeof id !== 'string' || !Number.isInteger(v)) continue;
+    const old = players[id], seen = Number.isInteger(s) ? s : 0;
+    got[id] = [v, seen];
+    if (!old || old.v < v){ players[id] = { v, name:String(name || '').slice(0, 20), out:!!out, seen:Math.max(seen, old?.seen || 0) }; news = true; }
+    else if (seen > (old.seen || 0)){ old.seen = seen; news = true; if (seen === now && !old.out && id !== me?.id) who.push(old.name); }
+  }
+  for (const id in players) if (!got[id] || got[id][0] < players[id].v || got[id][1] < (players[id].seen || 0)) more = true;
+  if (m.n < round) more = true;
+  if (more){ if (!pending) pending = setTimeout(send, 100 + Math.random() * 500); } else { clearTimeout(pending); pending = 0; }
+  if (m.n > round) setRound(m.n);
+  if (news){
+    save();
+    if (me && players[me.id].out){ me = null; store.set('sala-' + code, null); screen(); toast('Te sacaron de la sala. Podés volver a entrar.'); }
+    draw();
+    if (me && who.length) notice(who);
+  }
+}
+function save(){ store.set('gente-' + code, players); }
+
+function setRound(n){ round = n; shown = false; names = []; if ($('note').open) $('note').close(); store.set('ronda-' + code, n); draw(); if (me) toast('¡Ronda ' + n + '! Todos tienen edad nueva.'); }
+
+async function open(c){
+  code = c; topic = 'edad-' + [...(await sha('t' + c)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+  key = await crypto.subtle.importKey('raw', await sha('k' + c), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  round = store.get('ronda-' + c) || 1;
+  me = store.get('sala-' + c);
+  players = store.get('gente-' + c) || {};
+  if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
+  clients = BROKERS.map(url => {
+    const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
+    k.on('connect', () => { net(); k.subscribe(topic, { qos:1 }, () => send()); });
+    k.on('message', (t, b) => receive(b));
+    k.on('close', net); k.on('error', () => {});
+    return k;
+  });
+}
+// Repaso cada tanto, por si se perdió algún mensaje.
+setInterval(() => { if (code && !document.hidden) send(); }, 25000);
+function net(){ const ok = clients.some(c => c.connected); $('net').textContent = ok ? 'Sala conectada' : 'Conectando…'; }
+
+function live(){ return Object.entries(players).filter(([, p]) => !p.out).sort((a, b) => a[1].name.localeCompare(b[1].name)); }
+
+function draw(){
+  const others = live().filter(([id]) => !me || id !== me.id);
+  if (!me){
+    $('who').hidden = !others.length;
+    $('who').textContent = 'Ya están: ' + others.map(([, p]) => p.name).join(', ') + '.';
+    return;
+  }
+  $('hello').textContent = me.name + ', ronda ' + round;
+  $('age').textContent = shown ? ageOf(me.id) : '?';
+  const seen = players[me.id].seen === round;
+  $('reveal').textContent = shown ? 'Tapar' : 'Ver mi edad';
+  $('tip').textContent = shown ? '¿Le habías pegado?' : seen ? 'Ya viste tu edad. Volvés a jugar en la próxima ronda.' : 'Preguntales a los demás: ¿a mi edad puedo…?';
+  $('count').textContent = others.length ? 'Los demás (' + others.length + ')' : 'Todavía no apareció nadie más. Mandales el link.';
+  $('list').replaceChildren(...others.map(([id, p]) => {
+    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
+    b.textContent = ageOf(id); s.textContent = p.name; x.textContent = '×'; x.setAttribute('aria-label', 'Sacar a ' + p.name);
+    x.onclick = () => ask('¿Sacar a ' + p.name + ' de la sala?', () => remove(id));
+    li.append(b, s);
+    if (p.seen === round){ li.className = 'seen'; const n = document.createElement('small'); n.textContent = 'Ya sabe su edad'; li.append(n); }
+    li.append(x); return li;
+  }));
+}
+function screen(){ $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); }
+function remove(id){ const p = players[id]; players[id] = { v:p.v + 1, name:'', out:true }; save(); send(); draw(); }
+function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3000); }
+function ask(t, fn){ $('q').textContent = t; $('yes').onclick = () => { $('dlg').close(); fn(); }; $('dlg').showModal(); }
+// Aviso para todos cuando alguien mira su edad.
+function notice(who){
+  names.push(...who);
+  $('noteText').textContent = names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] + ' ya saben su edad.' : names[0] + ' ya sabe su edad.';
+  if (!$('note').open) $('note').showModal();
+}
+function idea(){ $('idea').textContent = '¿A mi edad puedo ' + IDEAS[Math.random() * IDEAS.length | 0] + '?'; }
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('name').value.trim(); if (!name) return;
+  if (live().some(([, p]) => p.name.toLowerCase() === name.toLowerCase())){ $('err').textContent = 'Ya hay alguien con ese nombre. Agregale algo para distinguirte.'; $('err').hidden = false; return; }
+  $('err').hidden = true; $('go').disabled = true;
+  try {
+    if (!code){ const c = rnd(10); history.replaceState(null, '', '#' + c); await open(c); }
+    me = { id:rnd(8), name, v:1 };
+    players[me.id] = { v:1, name, out:false };
+    store.set('sala-' + code, me); store.set('nombre', name);
+    save(); send(); screen(); scrollTo(0, 0);
+  } catch { $('err').textContent = 'No se pudo conectar. Revisá internet y recargá la página.'; $('err').hidden = false; }
+  finally { $('go').disabled = false; }
+};
+$('ok').onclick = () => $('note').close();
+$('note').onclose = () => { names = []; };
+$('reveal').onclick = () => {
+  if (shown){ shown = false; return draw(); }
+  const p = players[me.id], show = () => { shown = true; if (p.seen !== round){ p.seen = round; save(); send(); } draw(); };
+  p.seen === round ? show() : ask('¿Querés ver tu edad? Les avisa a todos y no jugás hasta la próxima ronda.', show);
+};
+$('next').onclick = () => ask('¿Empezar otra ronda? Cambian las edades de todos.', () => { setRound(round + 1); send(); });
+$('leave').onclick = () => ask('¿Salir de la sala?', () => { remove(me.id); store.set('sala-' + code, null); me = null; screen(); });
+$('no').onclick = () => $('dlg').close();
+$('more').onclick = idea;
+const copy = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copiado'); } catch { toast(location.href); } };
+$('copy').onclick = copy;
+$('share').onclick = () => {
+  const text = '¿A esta edad puedo…? Entrá a la sala, todos van a ver tu edad menos vos:\n' + location.href;
+  const a = document.createElement('a');
+  a.href = 'https://wa.me/?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; a.click();
+};
+addEventListener('hashchange', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of clients) c.connected ? send() : c.reconnect(); });
+addEventListener('DOMContentLoaded', async () => {
+  $('name').value = store.get('nombre') || ''; idea();
+  const c = location.hash.slice(1);
+  if (/^[a-z0-9]{6,20}$/.test(c)) await open(c);
+  screen();
+});
+</script>
+</body>
+</html>

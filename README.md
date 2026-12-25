@@ -1,2 +1,9 @@
-# a-esta-edad
-Juego: todos ven tu edad menos vos
+# ¿A esta edad puedo…?
+
+Juego: a cada uno le toca una edad entre 1 y 95 años. Todos la ven, menos vos.
+
+**Jugar:** https://diegosan8.github.io/a-esta-edad/
+
+- Todo el juego está en `index.html`. No hay servidor propio ni paso de compilación.
+- Los celulares se sincronizan por relays MQTT públicos, con los mensajes cifrados. La clave sale del link de la sala.
+- Cada cambio en `main` se publica solo con GitHub Pages.
