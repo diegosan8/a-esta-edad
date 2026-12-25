@@ -31,12 +31,25 @@ label{font-weight:700}
 #age{font-size:clamp(88px,30vw,136px);line-height:1;font-weight:900;color:var(--bg);font-variant-numeric:tabular-nums}
 #me .row{margin-top:12px}
 #list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-#list li{background:var(--card);border-radius:20px;padding:16px 12px 14px;text-align:center;position:relative}
-#list b{display:block;font-size:60px;line-height:1.05;font-weight:900;color:var(--pink);font-variant-numeric:tabular-nums}
-#list span{font-weight:700;overflow-wrap:anywhere}
-#list button{position:absolute;top:0;right:0;min-height:44px;width:44px;padding:0;background:none;color:#6d6080;font-size:20px}
-#list li.seen{background:#d9d3c3}#list li.seen b,#list li.seen span{color:#6b6474}#list li.seen span{text-decoration:line-through}
+#list li{text-align:center;position:relative}
+#list span.name{display:block;font-weight:700;overflow-wrap:anywhere;margin-top:8px}
 #list small{display:block;font-size:14px;font-weight:700;color:#4d4658}
+#list .x{position:absolute;top:0;right:0;min-height:44px;width:44px;padding:0;background:none;color:#fff;font-size:20px}
+.card{display:block;width:100%;height:124px;padding:0;background:none;perspective:600px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card:active{transform:none}
+.card i{display:block;position:relative;height:100%;font-style:normal;transform-style:preserve-3d;transition:transform .22s}
+.up .card i{transform:rotateY(180deg)}
+.card b,.card em{position:absolute;inset:0;border-radius:20px;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.card em{font-size:44px;color:var(--bg);border:5px solid #fff;background:repeating-linear-gradient(45deg,var(--ink) 0 10px,#35205a 10px 20px)}
+.card b{font-size:64px;color:var(--pink);background:#fff;transform:rotateY(180deg);font-variant-numeric:tabular-nums}
+.seen .card em{background:#8b8498;color:#e8e4dc;border-color:#d9d3c3}.seen .card b{background:#d9d3c3;color:#6b6474}
+#list .seen .name{color:#6b6474;text-decoration:line-through}
+#rank{list-style:none;margin:0 0 10px;padding:0}#rank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px solid #23103d33;font-weight:700}
+#rank span{overflow-wrap:anywhere}
+details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+#pick{max-height:45vh;overflow:auto;margin:0 0 16px}
+#pick label{display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere}#pick input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--pink)}
+@media(prefers-reduced-motion:reduce){.card i{transition:none}}
 #idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
 #net{font-size:14px;margin:0 0 10px}
 #err{color:#a00036;font-weight:700}
@@ -69,7 +82,12 @@ dialog::backdrop{background:#23103dbb}
     </div>
     <div class="row"><button id="share">Invitar por WhatsApp</button><button id="copy" class="soft">Copiar link</button></div>
     <h2 id="count"></h2>
+    <p id="how" hidden>Tocá una tarjeta, o mantenela apretada, para ver la edad.</p>
     <ul id="list"></ul>
+    <h2>Victorias</h2>
+    <p id="nowins">Todavía no ganó nadie.</p>
+    <ul id="rank"></ul>
+    <details id="log" hidden><summary>Ver ronda por ronda</summary><div id="rounds"></div></details>
     <h2>¿No sabés qué preguntar?</h2>
     <p id="idea"></p>
     <div class="row"><button class="soft" id="more">Otra idea</button><button class="soft" id="leave">Salir de la sala</button></div>
@@ -78,6 +96,7 @@ dialog::backdrop{background:#23103dbb}
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"><p id="q"></p><div class="row"><button class="soft" id="no">Cancelar</button><button id="yes">Sí</button></div></dialog>
 
+<dialog id="end"><form method="dialog"><p id="endQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><p>Marcá uno o más. Si no ganó nadie, dejalo vacío. Después cambian las edades de todos.</p><div id="pick"></div><div class="row"><button type="button" class="soft" id="endNo">Cancelar</button><button type="button" id="endYes"></button></div></form></dialog>
 <dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
@@ -86,7 +105,7 @@ dialog::backdrop{background:#23103dbb}
 const BROKERS = window.TEST_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/'];
 const $ = id => document.getElementById(id);
 const IDEAS = ['manejar un auto','ir al jardín','jubilarme','tomarme un fernet','hacer la vertical','votar','salir a bailar hasta las 6','cruzar la calle solo','tener nietos','jugar en Primera','usar pañales','subirme a una montaña rusa','casarme','creer en Papá Noel','tener Instagram','viajar gratis en colectivo','dormir la siesta obligado','correr una maratón','quedarme solo en casa','pedir un crédito a 30 años','entrar a un pelotero','contar anécdotas de los 80','hacerme un tatuaje','ir de viaje de egresados','comer un asado entero'];
-let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [];
+let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -101,7 +120,7 @@ function ageOf(id){
 }
 
 // Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
-const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]) });
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins });
 async function send(){
   clearTimeout(pending); pending = 0;
   if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
@@ -123,6 +142,11 @@ async function receive(buf){
     else if (seen > (old.seen || 0)){ old.seen = seen; news = true; if (seen === now && !old.out && id !== me?.id) who.push(old.name); }
   }
   for (const id in players) if (!got[id] || got[id][0] < players[id].v || got[id][1] < (players[id].seen || 0)) more = true;
+  if (Array.isArray(m.a) && typeof m.a[0] === 'string' && Number.isInteger(m.a[1]) && (m.a[1] > admin.v || m.a[1] === admin.v && m.a[0] > admin.id)){ admin = { id:m.a[0], v:m.a[1] }; news = true; }
+  if (admin.v && !(m.a && m.a[0] === admin.id && m.a[1] === admin.v)) more = true;
+  const w = m.w && typeof m.w === 'object' ? m.w : {};
+  for (const r in w) if (/^\d+$/.test(r) && Array.isArray(w[r]) && !wins[r]){ wins[r] = w[r].filter(x => typeof x === 'string'); news = true; }
+  for (const r in wins) if (!w[r]) more = true;
   if (m.n < round) more = true;
   if (more){ if (!pending) pending = setTimeout(send, 100 + Math.random() * 500); } else { clearTimeout(pending); pending = 0; }
   if (m.n > round) setRound(m.n);
@@ -133,9 +157,18 @@ async function receive(buf){
     if (me && who.length) notice(who);
   }
 }
-function save(){ store.set('gente-' + code, players); }
+function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins }); }
 
-function setRound(n){ round = n; shown = false; names = []; if ($('note').open) $('note').close(); store.set('ronda-' + code, n); draw(); if (me) toast('¡Ronda ' + n + '! Todos tienen edad nueva.'); }
+function setRound(n){
+  round = n; shown = false; names = []; hide();
+  for (const d of ['note', 'end', 'dlg']) if ($(d).open) $(d).close();
+  store.set('ronda-' + code, n); draw();
+  if (me) toast((wins[n - 1]?.length ? winners(n - 1) + '. ' : '') + '¡Ronda ' + n + '! Edades nuevas para todos.');
+}
+const nameOf = id => players[id]?.name || 'Alguien';
+const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
+function winners(r){ const w = wins[r].map(nameOf); return w.length ? (w.length > 1 ? 'Ganaron ' : 'Ganó ') + join(w) : 'No ganó nadie'; }
+const isAdmin = () => !!me && admin.id === me.id;
 
 async function open(c){
   code = c; topic = 'edad-' + [...(await sha('t' + c)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -143,6 +176,7 @@ async function open(c){
   round = store.get('ronda-' + c) || 1;
   me = store.get('sala-' + c);
   players = store.get('gente-' + c) || {};
+  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; }
   if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
   clients = BROKERS.map(url => {
     const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
@@ -165,29 +199,54 @@ function draw(){
     $('who').textContent = 'Ya están: ' + others.map(([, p]) => p.name).join(', ') + '.';
     return;
   }
-  $('hello').textContent = me.name + ', ronda ' + round;
+  $('hello').textContent = me.name + ', ronda ' + round + (isAdmin() ? ' (sos el admin)' : '');
+  $('next').hidden = !isAdmin();
+  $('how').hidden = !others.length;
   $('age').textContent = shown ? ageOf(me.id) : '?';
   const seen = players[me.id].seen === round;
   $('reveal').textContent = shown ? 'Tapar' : 'Ver mi edad';
   $('tip').textContent = shown ? '¿Le habías pegado?' : seen ? 'Ya viste tu edad. Volvés a jugar en la próxima ronda.' : 'Preguntales a los demás: ¿a mi edad puedo…?';
   $('count').textContent = others.length ? 'Los demás (' + others.length + ')' : 'Todavía no apareció nadie más. Mandales el link.';
   $('list').replaceChildren(...others.map(([id, p]) => {
-    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
-    b.textContent = ageOf(id); s.textContent = p.name; x.textContent = '×'; x.setAttribute('aria-label', 'Sacar a ' + p.name);
-    x.onclick = () => ask('¿Sacar a ' + p.name + ' de la sala?', () => remove(id));
-    li.append(b, s);
-    if (p.seen === round){ li.className = 'seen'; const n = document.createElement('small'); n.textContent = 'Ya sabe su edad'; li.append(n); }
-    li.append(x); return li;
+    const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s) e.textContent = s; return e; };
+    const li = el('li', p.seen === round ? 'seen' : ''), card = el('button', 'card'), i = el('i');
+    li.dataset.id = id; if (peek === id) li.classList.add('up');
+    card.setAttribute('aria-label', 'Ver la edad de ' + p.name);
+    i.append(el('em', '', '?'), el('b', '', String(ageOf(id)))); card.append(i);
+    card.onpointerdown = e => { if (e.button) return; if (peek === id) return hide(); show(id); peekAt = Date.now(); };
+    card.onclick = e => { if (!e.detail) peek === id ? hide() : (show(id), later()); };
+    card.oncontextmenu = e => e.preventDefault();
+    li.append(card, el('span', 'name', p.name));
+    if (id === admin.id) li.append(el('small', '', 'Admin'));
+    if (p.seen === round) li.append(el('small', '', 'Ya sabe su edad'));
+    if (isAdmin()){ const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Sacar a ' + p.name); x.onclick = () => ask('¿Sacar a ' + p.name + ' de la sala?', () => remove(id)); li.append(x); }
+    return li;
   }));
+  // Ranking por nombre, así suma aunque alguien salga y vuelva a entrar.
+  const rank = {};
+  for (const r in wins) for (const id of wins[r]){ const n = nameOf(id), k = n.toLowerCase(); (rank[k] ||= { n, c:0 }).c++; }
+  const top = Object.values(rank).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n));
+  $('nowins').hidden = !!top.length;
+  $('rank').replaceChildren(...top.map(({ n, c }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('strong'); a.textContent = n; b.textContent = c; li.append(a, b); return li; }));
+  $('log').hidden = !Object.keys(wins).length;
+  $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r); return e; }));
 }
+// Tarjetas: un toque muestra la edad 3 segundos; con el dedo apoyado, hasta soltar.
+function show(id){ clearTimeout(peekTimer); peek = id; turn(); }
+function hide(){ clearTimeout(peekTimer); peek = ''; peekAt = 0; turn(); }
+function later(){ clearTimeout(peekTimer); peekTimer = setTimeout(hide, 3000); }
+function turn(){ for (const li of $('list').children) li.classList.toggle('up', li.dataset.id === peek); }
+addEventListener('pointerup', () => { if (!peekAt) return; const held = Date.now() - peekAt > 350; peekAt = 0; held ? hide() : later(); });
+addEventListener('pointercancel', () => { if (peekAt) hide(); });
+addEventListener('blur', () => { if (peek) hide(); });
 function screen(){ $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); }
-function remove(id){ const p = players[id]; players[id] = { v:p.v + 1, name:'', out:true }; save(); send(); draw(); }
+function remove(id){ const p = players[id]; players[id] = { ...p, v:p.v + 1, out:true }; save(); send(); draw(); }
 function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3000); }
 function ask(t, fn){ $('q').textContent = t; $('yes').onclick = () => { $('dlg').close(); fn(); }; $('dlg').showModal(); }
 // Aviso para todos cuando alguien mira su edad.
 function notice(who){
   names.push(...who);
-  $('noteText').textContent = names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] + ' ya saben su edad.' : names[0] + ' ya sabe su edad.';
+  $('noteText').textContent = join(names) + (names.length > 1 ? ' ya saben su edad.' : ' ya sabe su edad.');
   if (!$('note').open) $('note').showModal();
 }
 function idea(){ $('idea').textContent = '¿A mi edad puedo ' + IDEAS[Math.random() * IDEAS.length | 0] + '?'; }
@@ -198,9 +257,11 @@ $('form').onsubmit = async e => {
   if (live().some(([, p]) => p.name.toLowerCase() === name.toLowerCase())){ $('err').textContent = 'Ya hay alguien con ese nombre. Agregale algo para distinguirte.'; $('err').hidden = false; return; }
   $('err').hidden = true; $('go').disabled = true;
   try {
+    const creator = !code;
     if (!code){ const c = rnd(10); history.replaceState(null, '', '#' + c); await open(c); }
     me = { id:rnd(8), name, v:1 };
     players[me.id] = { v:1, name, out:false };
+    if (creator || admin.v && (!admin.id || players[admin.id]?.out)) admin = { id:me.id, v:admin.v + 1 };
     store.set('sala-' + code, me); store.set('nombre', name);
     save(); send(); screen(); scrollTo(0, 0);
   } catch { $('err').textContent = 'No se pudo conectar. Revisá internet y recargá la página.'; $('err').hidden = false; }
@@ -213,8 +274,25 @@ $('reveal').onclick = () => {
   const p = players[me.id], show = () => { shown = true; if (p.seen !== round){ p.seen = round; save(); send(); } draw(); };
   p.seen === round ? show() : ask('¿Querés ver tu edad? Les avisa a todos y no jugás hasta la próxima ronda.', show);
 };
-$('next').onclick = () => ask('¿Empezar otra ronda? Cambian las edades de todos.', () => { setRound(round + 1); send(); });
-$('leave').onclick = () => ask('¿Salir de la sala?', () => { remove(me.id); store.set('sala-' + code, null); me = null; screen(); });
+$('next').onclick = () => {
+  if (!isAdmin()) return;
+  $('endQ').textContent = '¿Quién ganó la ronda ' + round + '?'; $('endYes').textContent = 'Empezar ronda ' + (round + 1);
+  $('pick').replaceChildren(...live().map(([id, p]) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = id; l.append(c, p.name); return l; }));
+  $('end').showModal();
+};
+$('endNo').onclick = () => $('end').close();
+$('endYes').onclick = () => {
+  if (!isAdmin()) return $('end').close();
+  wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
+  save(); setRound(round + 1); send();
+};
+$('leave').onclick = () => {
+  const heir = live().find(([id]) => id !== me.id);
+  ask(isAdmin() && heir ? '¿Salir de la sala? El admin pasa a ser ' + heir[1].name + '.' : '¿Salir de la sala?', () => {
+    if (isAdmin()) admin = { id:heir ? heir[0] : '', v:admin.v + 1 };
+    remove(me.id); store.set('sala-' + code, null); me = null; screen();
+  });
+};
 $('no').onclick = () => $('dlg').close();
 $('more').onclick = idea;
 const copy = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copiado'); } catch { toast(location.href); } };
@@ -225,7 +303,7 @@ $('share').onclick = () => {
   a.href = 'https://wa.me/?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; a.click();
 };
 addEventListener('hashchange', () => location.reload());
-document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const c of clients) c.connected ? send() : c.reconnect(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); if (!document.hidden) for (const c of clients) c.connected ? send() : c.reconnect(); });
 addEventListener('DOMContentLoaded', async () => {
   $('name').value = store.get('nombre') || ''; idea();
   const c = location.hash.slice(1);
