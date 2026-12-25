@@ -85,7 +85,7 @@ dialog::backdrop{background:#23103dbb}
     <p id="how" hidden>Tocá una tarjeta, o mantenela apretada, para ver la edad.</p>
     <ul id="list"></ul>
     <h2>Victorias</h2>
-    <p id="nowins">Todavía no ganó nadie.</p>
+    <p id="nowins">Todavía no acertó nadie.</p>
     <ul id="rank"></ul>
     <details id="log" hidden><summary>Ver ronda por ronda</summary><div id="rounds"></div></details>
     <h2>¿No sabés qué preguntar?</h2>
@@ -96,7 +96,7 @@ dialog::backdrop{background:#23103dbb}
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"><p id="q"></p><div class="row"><button class="soft" id="no">Cancelar</button><button id="yes">Sí</button></div></dialog>
 
-<dialog id="end"><form method="dialog"><p id="endQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><p>Marcá uno o más. Si no ganó nadie, dejalo vacío. Después cambian las edades de todos.</p><div id="pick"></div><div class="row"><button type="button" class="soft" id="endNo">Cancelar</button><button type="button" id="endYes"></button></div></form></dialog>
+<dialog id="end"><form method="dialog"><p id="endQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><p>Tildá a quienes acertaron, si hubo. Al empezar la ronda cambian las edades de todos.</p><div id="pick"></div><div class="row"><button type="button" class="soft" id="endNo">Cancelar</button><button type="button" id="endYes"></button></div></form></dialog>
 <dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
@@ -167,7 +167,7 @@ function setRound(n){
 }
 const nameOf = id => players[id]?.name || 'Alguien';
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
-function winners(r){ const w = wins[r].map(nameOf); return w.length ? (w.length > 1 ? 'Ganaron ' : 'Ganó ') + join(w) : 'No ganó nadie'; }
+function winners(r){ const w = wins[r].map(nameOf); return w.length ? (w.length > 1 ? 'Acertaron ' : 'Acertó ') + join(w) : 'Nadie acertó'; }
 const isAdmin = () => !!me && admin.id === me.id;
 
 async function open(c){
@@ -276,9 +276,11 @@ $('reveal').onclick = () => {
 };
 $('next').onclick = () => {
   if (!isAdmin()) return;
-  $('endQ').textContent = '¿Quién ganó la ronda ' + round + '?'; $('endYes').textContent = 'Empezar ronda ' + (round + 1);
+  $('endQ').textContent = '¿Alguien acertó en la ronda ' + round + '?';
+  const label = () => { $('endYes').textContent = ($('pick').querySelector(':checked') ? '' : 'Nadie acertó, ') + ($('pick').querySelector(':checked') ? 'Empezar' : 'empezar') + ' ronda ' + (round + 1); };
+  $('pick').onchange = label;
   $('pick').replaceChildren(...live().map(([id, p]) => { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.value = id; l.append(c, p.name); return l; }));
-  $('end').showModal();
+  label(); $('end').showModal();
 };
 $('endNo').onclick = () => $('end').close();
 $('endYes').onclick = () => {
