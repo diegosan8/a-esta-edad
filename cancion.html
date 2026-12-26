@@ -43,8 +43,9 @@ form{display:flex;gap:10px}
 #clues li{background:#fff;border-radius:14px;padding:12px 14px;font-weight:700;overflow-wrap:anywhere}
 #answer{background:#fff;border-radius:20px;padding:16px;margin:14px 0}
 #answer strong{display:block;font-size:26px;line-height:1.15;font-weight:900;color:var(--accent);overflow-wrap:anywhere}
-#who{display:grid;gap:10px}#who .p{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}#who .p span{font-weight:700;overflow-wrap:anywhere}
-#who button{background:#fff;color:var(--ink);padding:10px 12px;min-width:96px}
+#who{display:grid;gap:10px}#who .p{display:grid;grid-template-columns:minmax(64px,1fr) auto;gap:8px;align-items:center}#who .p span{font-weight:700;overflow-wrap:anywhere}
+#who .p{background:#ffffff66;border-radius:16px;padding:8px 8px 8px 12px}#who .p .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#who .bad[aria-pressed=true]{background:#c8102e}
+#who button{background:#fff;color:var(--ink);padding:8px 10px;min-width:76px}#deck.steal{background:#c8102e}#deck.steal #worth{color:#fff}
 #who button[aria-pressed=true]{background:var(--accent);color:#fff}
 #rank{list-style:none;margin:0;padding:0}
 #rank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px solid #0d1f4a33;font-weight:700}
@@ -63,7 +64,8 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
 <main>
   <section id="setup">
     <h1>¿Qué canción es?</h1>
-    <p>El DJ tiene el teléfono y no lo muestra. Suena un segundo de una canción; si nadie la saca, piden más tiempo o una pista que lee el DJ. Cada ayuda le baja un punto. Acertar el tema vale más que la banda, y los dos juntos suman todo.</p>
+    <p>El DJ tiene el teléfono y no lo muestra. Cada canción la juega uno: escucha un segundo y tiene 90 para sacar la banda, el tema o los dos. Puede pedir más tiempo de música o una pista, pero cada ayuda baja un punto.</p>
+    <p><strong>Robo:</strong> si no la saca, cualquiera de la mesa puede arriesgar una vez. Si acierta, suma. Si falla, pierde la mitad de lo que había en juego.</p>
     <h2>Jugadores</h2>
     <form id="add"><input type="text" id="name" maxlength="20" aria-label="Nombre del jugador" placeholder="Nombre" autocomplete="off"><button>Agregar</button></form>
     <ul id="names"></ul>
@@ -100,8 +102,9 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
     <button id="reveal" style="width:100%">Ver la respuesta</button>
     <div id="done" hidden>
       <div id="answer"><span id="ansText"></span><strong id="title"></strong><span id="artist"></span></div>
-      <h2 style="margin-top:0">¿Quién acertó?</h2>
+      <h2 style="margin-top:0" id="whoTitle"></h2>
       <div id="who"></div>
+      <button class="soft" id="steal" style="width:100%;margin-top:10px"></button>
       <button class="main" id="next" style="margin-top:14px"></button>
     </div>
     <h2>Puntos</h2>
@@ -130,7 +133,7 @@ const CUMBIA = 'pw4EXhVHKQ8 JHZq0NqI2TU wKcOvYDy0OU BTtNgorwKW8 Ij_7b2t_AUs 5IK9
 let mine = [], yt = null, ytState = -1, ytErr = 0, poll, loadedList = '';
 const online = () => save.cat !== 'own';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-let songs = [], song = null, step = 0, shown = 0, hit = {}, open = false, audio, buffer, start = 0, source, stopTimer, loading = 0;
+let songs = [], song = null, step = 0, shown = 0, hit = {}, steal = false, open = false, audio, buffer, start = 0, source, stopTimer, loading = 0;
 
 /* ---------- datos del archivo ---------- */
 const bytes = async (f, a, b) => new Uint8Array(await f.slice(a, b).arrayBuffer());
@@ -328,7 +331,7 @@ function beep(times, hz, len){
 function paint(){
   const ms = left(), n = Math.ceil(ms / 1000);
   if (clock.end && !clock.warned && ms <= 10000 && ms > 0){ clock.warned = true; beep(1, 660, .15); }
-  if (clock.end && !ms){ clearInterval(clock.tick); clock.end = 0; clock.left = 0; beep(4, 980, .3); navigator.vibrate?.([400, 150, 400, 150, 700]); }
+  if (clock.end && !ms){ clearInterval(clock.tick); clock.end = 0; clock.left = 0; beep(4, 980, .3); navigator.vibrate?.([400, 150, 400, 150, 700]); if (song && free().length && save.players.some(n => n !== djName() && n !== chooser())) steal = true; draw(); }
   $('secs').textContent = ms ? Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') : '¡Tiempo!';
   $('clock').classList.toggle('low', ms <= 10000);
   $('tPause').textContent = clock.end ? 'Pausar' : 'Seguir'; $('tPause').hidden = !clock.end && (!ms || ms === TURN);
@@ -337,7 +340,8 @@ function startClock(){ if (clock.end || !clock.left) return; clock.end = Date.no
 function pauseClock(){ clock.left = left(); clock.end = 0; clearInterval(clock.tick); paint(); }
 function resetClock(){ clearInterval(clock.tick); clock = { left:TURN, end:0, warned:false, tick:0 }; paint(); }
 $('tPause').onclick = () => { armSound(); clock.end ? pauseClock() : startClock(); };
-$('tReset').onclick = () => { armSound(); const on = !!clock.end || !clock.left; resetClock(); if (on) startClock(); };
+$('tReset').onclick = () => { armSound(); const on = !!clock.end || !clock.left; steal = false; resetClock(); if (on) startClock(); draw(); };
+$('steal').onclick = () => { steal = !steal; stop(); if (steal) pauseClock(); draw(); };
 // Habilita la alarma con el toque, sin cambiar el modo de sonido del teléfono (que podría cortar YouTube).
 function armSound(){ try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {} }
 
@@ -346,12 +350,16 @@ const worth = () => Math.max(2, TOP - step - shown);
 // El tema vale más que la banda; los dos juntos suman todo lo que está en juego.
 const said = () => (song?.clues || []).slice(0, shown).some(c => c.startsWith('La canta')); // la pista ya dijo quién es
 const value = k => !song?.artist ? (k === 'tema' ? worth() : 0) : k === 'tema' ? Math.round(worth() * .6) : worth() - Math.round(worth() * .6);
-const total = h => (h?.banda || 0) + (h?.tema || 0);
-const what = h => h.banda && h.tema ? 'banda y tema' : h.banda ? 'banda' : 'tema';
+const total = h => (h?.banda || 0) + (h?.tema || 0) - (h?.fallo || 0);
+const signed = n => (n < 0 ? '−' : '+') + Math.abs(n);
+const taken = (k, n) => Object.keys(hit).some(x => x !== n && hit[x][k]); // cada cosa la suma uno solo
+const free = () => (song?.artist ? ['banda', 'tema'] : ['tema']).filter(k => !taken(k) && !(k === 'banda' && said()));
+const fine = () => Math.max(1, Math.round(free().reduce((s, k) => s + value(k), 0) / 2));
+const what = h => h.fallo ? 'falló el robo' : (h.robo ? 'robó ' : '') + (h.banda && h.tema ? 'banda y tema' : h.banda ? 'banda' : 'tema');
 const sec = n => n + (n === 1 ? ' segundo' : ' segundos');
 function label(){ $('playText').textContent = source ? 'Parar' : !buffer ? 'Preparando…' : open ? 'Escuchar un poco más' : 'Escuchar ' + sec(STEPS[step]); $('play').disabled = !buffer; }
 async function next(){
-  stop(); buffer = null; open = false; step = 0; shown = 0; hit = {}; resetClock();
+  stop(); buffer = null; open = false; step = 0; shown = 0; hit = {}; steal = false; resetClock();
   const mine = ++loading;
   for (;;){
     let left = songs.filter(s => !save.used.includes(s.key));
@@ -373,11 +381,11 @@ function pass(){
 }
 function points(){ const p = Object.fromEntries(save.players.map(n => [n, 0])); for (const l of save.log) if (l.hits){ for (const n in l.hits) if (n in p) p[n] += total(l.hits[n]); } else for (const n of l.who) if (n in p) p[n] += l.pts; return p; }
 function draw(){
-  const dj = online(), list = song.clues || (song.title ? clues(song) : []), ps = points(), all = open || dj;
+  const dj = true, me = chooser(), list = song.clues || (song.title ? clues(song) : []), ps = points(), all = open || dj;
   if (all) for (const n in hit) if (n in ps) ps[n] += total(hit[n]);
-  $('turn').textContent = (djName() ? 'DJ: ' + djName() + '. ' : '') + 'Elige la ayuda: ' + chooser();
-  $('worth').textContent = worth(); $('worthText').textContent = !song.artist ? 'puntos en juego' : 'puntos en juego: tema ' + value('tema') + ', banda ' + (said() ? 0 : value('banda'));
-  $('helps').hidden = open; $('video').hidden = !dj; $('extra').hidden = open;
+  $('turn').textContent = (djName() ? 'DJ: ' + djName() + '. ' : '') + (steal ? '¡Robo! Arriesga la mesa' : 'Juega: ' + chooser());
+  $('worth').textContent = steal ? free().reduce((s, k) => s + value(k), 0) : worth(); $('worthText').textContent = !song.artist ? 'puntos en juego' : 'puntos en juego: tema ' + value('tema') + ', banda ' + (said() ? 0 : value('banda'));
+  $('helps').hidden = open || steal; $('video').hidden = !online(); $('deck').className = steal ? 'steal' : ''; $('extra').hidden = open;
   $('part').disabled = $('skip').disabled = !buffer;
   $('more').disabled = step >= STEPS.length - 1; $('more').textContent = $('more').disabled ? 'No hay más tiempo' : 'Más tiempo: ' + sec(STEPS[step + 1]) + ' (−1)';
   $('clue').disabled = !buffer || shown >= list.length; $('clue').textContent = $('clue').disabled ? 'No hay más pistas' : 'Pista escrita (−1)';
@@ -385,22 +393,33 @@ function draw(){
   $('reveal').hidden = all; $('done').hidden = !(all && buffer);
   $('ansText').textContent = dj ? 'Respuesta, solo para el DJ' : '';
   $('title').textContent = all ? song.title : ''; $('artist').textContent = all ? [song.artist, song.album, song.year || ''].filter(Boolean).join(' · ') : '';
-  $('who').replaceChildren(...save.players.filter(n => n !== djName()).map(n => {
-    const row = document.createElement('div'); row.className = 'p'; row.append(Object.assign(document.createElement('span'), { textContent:n }));
-    for (const k of song.artist ? ['banda', 'tema'] : ['tema']){
-      const b = document.createElement('button'), on = hit[n]?.[k], off = !on && k === 'banda' && said();
-      b.textContent = (k === 'banda' ? 'Banda' : 'Tema') + (off ? '' : ' +' + (on || value(k))); b.disabled = off;
-      b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', n + ' acertó ' + (k === 'banda' ? 'la banda' : 'el tema'));
-      // Vale lo que está en juego al marcarlo: si sigue la canción, no baja.
-      b.onclick = () => { const h = { ...hit[n] }; if (on) delete h[k]; else h[k] = value(k); if (total(h)) hit[n] = h; else delete hit[n]; draw(); };
-      row.append(b);
-    }
+  if (steal) $('worthText').textContent = free().length ? 'para robar: ' + free().map(k => k + ' ' + value(k)).join(', ') + '. Si falla, −' + fine() : 'ya no queda nada para robar';
+  const others = save.players.filter(n => n !== djName() && n !== me);
+  $('whoTitle').textContent = steal ? '¿Quién robó?' : '¿Qué acertó ' + me + '?';
+  $('who').replaceChildren(...(steal ? [me, ...others] : [me]).map(n => {
+    const row = document.createElement('div'), box = document.createElement('div'), robs = n !== me; row.className = 'p'; box.className = 'b';
+    row.append(Object.assign(document.createElement('span'), { textContent:n + (steal && !robs ? ' (turno)' : '') }), box);
+    const add = (k, name, pts, off, aria) => {
+      const b = document.createElement('button'), on = hit[n]?.[k];
+      b.textContent = name + (off ? '' : ' ' + signed(k === 'fallo' ? -(on || pts) : on || pts)); b.disabled = off;
+      b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', n + ' ' + aria); if (k === 'fallo') b.className = 'bad';
+      // Vale lo que está en juego al marcarlo: si la canción sigue, no baja.
+      b.onclick = () => {
+        const h = { ...hit[n] }; if (on) delete h[k]; else { h[k] = pts; if (k === 'fallo'){ delete h.banda; delete h.tema; } else delete h.fallo; }
+        if (h.banda || h.tema || h.fallo){ h.robo = robs; hit[n] = h; } else delete hit[n]; draw();
+      };
+      box.append(b);
+    };
+    for (const k of song.artist ? ['banda', 'tema'] : ['tema']) add(k, k === 'banda' ? 'Banda' : 'Tema', value(k), !hit[n]?.[k] && (taken(k, n) || k === 'banda' && said()), 'acertó ' + (k === 'banda' ? 'la banda' : 'el tema'));
+    if (robs) add('fallo', 'Falló', fine(), !hit[n]?.fallo && !free().length, 'falló el robo');
     return row;
   }));
-  $('next').textContent = Object.keys(hit).length ? 'Sumar y seguir' : 'Nadie acertó, seguir';
-  $('rank').replaceChildren(...Object.entries(ps).sort((a, b) => b[1] - a[1]).map(([n, p]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('span'), { textContent:n }), Object.assign(document.createElement('strong'), { textContent:p })); return li; }));
+  $('steal').hidden = !others.length || (steal ? !left() : !free().length);
+  $('steal').textContent = steal ? 'Volver al turno de ' + me : 'No la sacó: abrir el robo';
+  $('next').textContent = Object.values(hit).some(h => total(h) > 0) ? 'Sumar y seguir' : Object.keys(hit).length ? 'Restar y seguir' : 'Nadie acertó, seguir';
+  $('rank').replaceChildren(...Object.entries(ps).sort((a, b) => b[1] - a[1]).map(([n, p]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('span'), { textContent:n }), Object.assign(document.createElement('strong'), { textContent:String(p).replace('-', '−') })); return li; }));
   $('logBox').hidden = !save.log.length;
-  $('log').replaceChildren(...[...save.log].reverse().map(l => Object.assign(document.createElement('p'), { textContent:l.song + ': ' + (l.hits ? Object.entries(l.hits).map(([n, h]) => n + ' ' + what(h) + ' (+' + total(h) + ')').join(', ') || 'nadie' : l.who.length ? l.who.join(', ') + ' (+' + l.pts + ')' : 'nadie') })));
+  $('log').replaceChildren(...[...save.log].reverse().map(l => Object.assign(document.createElement('p'), { textContent:l.song + ': ' + (l.hits ? Object.entries(l.hits).map(([n, h]) => n + ' ' + what(h) + ' (' + signed(total(h)) + ')').join(', ') || 'nadie' : l.who.length ? l.who.join(', ') + ' (+' + l.pts + ')' : 'nadie') })));
   label();
 }
 function setup(msg){
