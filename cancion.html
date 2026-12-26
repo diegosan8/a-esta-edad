@@ -28,6 +28,9 @@ form{display:flex;gap:10px}
 #names{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 #names li{background:#fff;border-radius:14px;padding-left:14px;display:flex;align-items:center;font-weight:700;overflow-wrap:anywhere}
 #names button{background:none;color:var(--ink);min-height:44px;width:44px;padding:0;font-size:20px}
+#clock{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;padding:8px 8px 8px 16px;margin:0 0 12px;box-shadow:0 4px 0 var(--ink)}
+#secs{flex:1;font-size:40px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}#clock button{min-height:44px;padding:8px 14px}
+#clock.low{background:#c8102e;color:#fff}
 #deck{background:var(--ink);color:#fff;border-radius:24px;padding:18px;text-align:center}
 #worth{font-size:clamp(64px,22vw,96px);line-height:1;font-weight:900;color:var(--bg);font-variant-numeric:tabular-nums}
 #deck p{margin:0}
@@ -84,6 +87,7 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
   <section id="game" hidden>
     <div id="video" hidden><div id="yt"></div></div>
     <p id="hint" role="status" hidden></p>
+    <div id="clock"><span id="secs" role="timer"></span><button id="tPause"></button><button class="soft" id="tReset">Reiniciar</button></div>
     <div id="deck">
       <p id="turn"></p>
       <div id="worth"></div>
@@ -214,6 +218,7 @@ async function load(s){
 }
 function stop(){ clearTimeout(stopTimer); try { source?.stop(); } catch {} source = null; $('bar').className = ''; label(); }
 function play(){
+  armSound();
   if (online()) return playVideo();
   unlock();
   if (source) return stop();
@@ -221,7 +226,7 @@ function play(){
   const secs = Math.min(open ? 30 : STEPS[step], buffer.duration - start), g = audio.createGain(), t = audio.currentTime + .03;
   source = audio.createBufferSource(); source.buffer = buffer; source.connect(g).connect(audio.destination);
   g.gain.setValueAtTime(1, t); g.gain.setValueAtTime(1, t + secs - .02); g.gain.linearRampToValueAtTime(0, t + secs);
-  source.start(t, start, secs);
+  source.start(t, start, secs); if (!open && clock.left === TURN) startClock();
   $('bar').style.animationDuration = secs + 's'; $('bar').className = 'go'; label();
   stopTimer = setTimeout(stop, secs * 1000 + 60);
 }
@@ -302,11 +307,39 @@ function playVideo(){
   poll = setInterval(() => {
     const t = yt.getCurrentTime() || 0;
     if (!began){
-      if (ytState === 1 && t > from + .01 && t < from + 3){ began = Date.now() - (t - from) * 1000; $('bar').style.animationDuration = secs + 's'; $('bar').className = 'go'; }
+      if (ytState === 1 && t > from + .01 && t < from + 3){ began = Date.now() - (t - from) * 1000; if (clock.left === TURN) startClock(); $('bar').style.animationDuration = secs + 's'; $('bar').className = 'go'; }
       else if (Date.now() - asked > 4000){ $('hint').textContent = 'Si no arranca, tocá play en el video: se corta solo a tiempo. Si hay una publicidad, esperá a que termine.'; $('hint').hidden = false; }
     } else if (Date.now() - began >= secs * 1000 - 40) stop();
   }, 30);
 }
+
+/* ---------- reloj de cada canción ---------- */
+const TURN = 90000;
+let clock = { left:TURN, end:0, warned:false, tick:0 }; // end: 0 si está en pausa
+const left = () => clock.end ? Math.max(0, clock.end - Date.now()) : clock.left;
+function beep(times, hz, len){
+  if (audio?.state !== 'running') return;
+  for (let i = 0; i < times; i++){
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * (len + .12);
+    o.type = 'square'; o.frequency.value = hz; g.gain.setValueAtTime(.4, at); g.gain.setValueAtTime(.4, at + len - .04); g.gain.linearRampToValueAtTime(0, at + len);
+    o.connect(g).connect(audio.destination); o.start(at); o.stop(at + len);
+  }
+}
+function paint(){
+  const ms = left(), n = Math.ceil(ms / 1000);
+  if (clock.end && !clock.warned && ms <= 10000 && ms > 0){ clock.warned = true; beep(1, 660, .15); }
+  if (clock.end && !ms){ clearInterval(clock.tick); clock.end = 0; clock.left = 0; beep(4, 980, .3); navigator.vibrate?.([400, 150, 400, 150, 700]); }
+  $('secs').textContent = ms ? Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0') : '¡Tiempo!';
+  $('clock').classList.toggle('low', ms <= 10000);
+  $('tPause').textContent = clock.end ? 'Pausar' : 'Seguir'; $('tPause').hidden = !clock.end && (!ms || ms === TURN);
+}
+function startClock(){ if (clock.end || !clock.left) return; clock.end = Date.now() + clock.left; clearInterval(clock.tick); clock.tick = setInterval(paint, 200); paint(); }
+function pauseClock(){ clock.left = left(); clock.end = 0; clearInterval(clock.tick); paint(); }
+function resetClock(){ clearInterval(clock.tick); clock = { left:TURN, end:0, warned:false, tick:0 }; paint(); }
+$('tPause').onclick = () => { armSound(); clock.end ? pauseClock() : startClock(); };
+$('tReset').onclick = () => { armSound(); const on = !!clock.end || !clock.left; resetClock(); if (on) startClock(); };
+// Habilita la alarma con el toque, sin cambiar el modo de sonido del teléfono (que podría cortar YouTube).
+function armSound(){ try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state !== 'running') audio.resume().catch(() => {}); } catch {} }
 
 /* ---------- juego ---------- */
 const worth = () => Math.max(2, TOP - step - shown);
@@ -318,7 +351,7 @@ const what = h => h.banda && h.tema ? 'banda y tema' : h.banda ? 'banda' : 'tema
 const sec = n => n + (n === 1 ? ' segundo' : ' segundos');
 function label(){ $('playText').textContent = source ? 'Parar' : !buffer ? 'Preparando…' : open ? 'Escuchar un poco más' : 'Escuchar ' + sec(STEPS[step]); $('play').disabled = !buffer; }
 async function next(){
-  stop(); buffer = null; open = false; step = 0; shown = 0; hit = {};
+  stop(); buffer = null; open = false; step = 0; shown = 0; hit = {}; resetClock();
   const mine = ++loading;
   for (;;){
     let left = songs.filter(s => !save.used.includes(s.key));
@@ -371,7 +404,7 @@ function draw(){
   label();
 }
 function setup(msg){
-  loading++; stop(); $('setup').hidden = false; $('game').hidden = true;
+  loading++; stop(); pauseClock(); $('setup').hidden = false; $('game').hidden = true;
   $('names').replaceChildren(...save.players.map(n => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = '×'; b.setAttribute('aria-label', 'Sacar a ' + n); b.onclick = () => { save.players = save.players.filter(x => x !== n); store(); setup(); }; li.append(n, b); return li; }));
   for (const b of document.querySelectorAll('[data-dj]')) b.setAttribute('aria-pressed', save.dj === b.dataset.dj);
   for (const b of document.querySelectorAll('[data-from]')) b.setAttribute('aria-pressed', save.from === b.dataset.from);
@@ -418,7 +451,7 @@ $('clue').onclick = async () => {
   }
   shown++; draw();
 };
-$('reveal').onclick = () => { stop(); open = true; draw(); };
+$('reveal').onclick = () => { stop(); pauseClock(); open = true; draw(); };
 $('next').onclick = () => {
   save.log.push({ song:song.title + (song.artist ? ', ' + song.artist : ''), hits:hit });
   save.turn++; store(); scrollTo(0, 0); pass();
