@@ -379,6 +379,7 @@ async function open(c){
   me = store.get('sala-' + c);
   players = store.get('gente-' + c) || {};
   const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; if (okCfg(x.cfg)) cfg = clean(x.cfg); if (x.casts) casts = x.casts; if (x.res) res = x.res; }
+  if (!cfg.v) cfg.m = asked;
   if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
   clients = BROKERS.map(url => {
     const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
@@ -402,7 +403,7 @@ function draw(){
     return;
   }
   notes();
-  $('range').textContent = rangeText(cfg);
+  $('range').textContent = cfg.v ? rangeText(cfg) : 'Esperando a la sala…';
   $('swap').hidden = !isAdmin();
   $('hello').textContent = me.name + ', ronda ' + round + (isAdmin() ? ' (sos el admin)' : '');
   $('next').hidden = !isAdmin(); if ($('secs').textContent !== '¡Tiempo!' || $('clock').hidden) paint();
@@ -513,11 +514,14 @@ function paintMode(){
   $('notes').placeholder = m.note;
   if (code && deckOf !== k) idea();
 }
+const asked = (location.search.match(/[?&]juego=(edad|plata|quien)\b/) || [])[1] || 'edad';
+// El link dice a qué se juega, para que el invitado lo vea bien aunque todavía no se haya conectado.
+const link = () => location.origin + location.pathname + '?juego=' + cfg.m + '#' + code;
 const homePick = { mode:'edad' };
 Object.assign(homePick, picker($('homeMode'), k => { homePick.mode = k; paintMode(); }));
 const endPick = picker($('endMode'));
 homePick.legend('¿A qué juegan?'); endPick.legend('Próxima ronda');
-homePick.set(location.hash ? cfg : { ...cfg, m:(location.search.match(/[?&]juego=(edad|plata|quien)\b/) || [])[1] || 'edad' });
+homePick.set({ ...cfg, m:asked });
 function screen(){ $('homeMode').hidden = $('other').hidden = !!code; paintMode(); $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); run(); }
 function remove(id){ const p = players[id]; players[id] = { ...p, v:p.v + 1, out:true }; save(); send(); draw(); }
 function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3000); }
@@ -546,7 +550,7 @@ $('form').onsubmit = async e => {
   try {
     const creator = !code;
     if (creator) cfg = { ...clean(chosen), v:1 };
-    if (!code){ const c = rnd(10); history.replaceState(null, '', location.pathname + '#' + c); await open(c); }
+    if (!code){ const c = rnd(10); history.replaceState(null, '', location.pathname + '?juego=' + chosen.m + '#' + c); await open(c); }
     me = { id:rnd(8), name, v:1 };
     players[me.id] = { v:1, name, out:false };
     if (creator || admin.v && (!admin.id || players[admin.id]?.out)) admin = { id:me.id, v:admin.v + 1 };
@@ -627,11 +631,11 @@ $('leave').onclick = () => {
 };
 $('no').onclick = () => $('dlg').close();
 $('more').onclick = idea;
-const copy = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copiado'); } catch { toast(location.href); } };
+const copy = async () => { try { await navigator.clipboard.writeText(link()); toast('Link copiado'); } catch { toast(link()); } };
 $('copy').onclick = copy;
 $('share').onclick = () => {
   medir('invitar', { juego:cfg.m });
-  const text = M().title + ' Entrá a la sala, todos van a ver ' + M().yours + ' menos vos:\n' + location.href;
+  const text = M().title + ' Entrá a la sala, todos van a ver ' + M().yours + ' menos vos:\n' + link();
   const a = document.createElement('a');
   a.href = 'https://wa.me/?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; a.click();
 };
