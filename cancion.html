@@ -32,7 +32,7 @@ form{display:flex;gap:10px}
 #secs{flex:1;font-size:40px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}#clock button{min-height:44px;padding:8px 14px}
 #clock.low{background:#c8102e;color:#fff}
 #deck{background:var(--ink);color:#fff;border-radius:24px;padding:18px;text-align:center}
-#worth{font-size:clamp(64px,22vw,96px);line-height:1;font-weight:900;color:var(--bg);font-variant-numeric:tabular-nums}
+#worth{font-size:clamp(64px,22vw,96px);line-height:1.2;font-weight:900;color:var(--bg);font-variant-numeric:tabular-nums}
 #deck p{margin:0}
 #play{background:var(--bg);color:var(--ink);width:100%;min-height:72px;font-size:22px;margin:14px 0 10px;position:relative;overflow:hidden}
 #play span{position:relative}
@@ -350,7 +350,7 @@ const worth = () => Math.max(2, TOP - step - shown - parts / 2); // más tiempo 
 const fmt = n => String(n).replace('-', '−').replace('.', ',');
 // El tema vale más que la banda; los dos juntos suman todo lo que está en juego.
 const said = () => (song?.clues || []).slice(0, shown).some(c => c.startsWith('La canta')); // la pista ya dijo quién es
-const value = k => !song?.artist ? (k === 'tema' ? worth() : 0) : k === 'tema' ? Math.round(worth() * .6) : worth() - Math.round(worth() * .6);
+const value = k => !song?.artist ? (k === 'tema' ? worth() : 0) : k === 'tema' ? Math.round(worth() * 1.2) / 2 : worth() - Math.round(worth() * 1.2) / 2; // de a medios: así ninguno sube al pedir ayuda
 const total = h => (h?.banda || 0) + (h?.tema || 0) - (h?.fallo || 0);
 const signed = n => (n < 0 ? '−' : '+') + fmt(Math.abs(n));
 const taken = (k, n) => Object.keys(hit).some(x => x !== n && hit[x][k]); // cada cosa la suma uno solo
