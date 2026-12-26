@@ -18,7 +18,7 @@ if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda
 :root[data-mode=quien]{--bg:#ff9db5;--ink:#470d2a;--pink:#a3123f;--stripe:#681a40}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:auto;padding:24px 16px 48px}
+main{max-width:640px;margin:auto;padding:24px 16px 48px}#room{padding-bottom:84px}
 h1{font-size:clamp(34px,10vw,52px);line-height:1.02;letter-spacing:-.03em;font-weight:900;margin:0 0 12px;text-wrap:balance}
 h2{font-size:20px;margin:28px 0 10px}
 p{margin:0 0 16px}
@@ -56,10 +56,13 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 #pick{max-height:34vh;overflow:auto;margin:0 0 16px}
 #pick label{display:flex;align-items:center;gap:12px;min-height:48px;overflow-wrap:anywhere}#pick input{width:24px;height:24px;min-height:0;margin:0;flex:none;accent-color:var(--pink)}
 @media(prefers-reduced-motion:reduce){.card i{transition:none}}
-#clock{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:10px 14px;margin:0 0 14px;box-shadow:0 4px 0 var(--ink)}
-#secs{flex:1;font-size:52px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
-#clock.low{background:var(--low);color:#fff}
-#start{flex:1;min-height:52px}
+#clock{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px}
+#play{width:92px;height:92px;padding:0;border-radius:50%;flex-direction:column;gap:3px;background:#fff;color:var(--ink);border:5px solid var(--ink);box-shadow:0 6px 18px rgb(0 0 0/.35)}
+#play:disabled{opacity:1;cursor:default}
+#play svg{width:24px;height:24px;fill:currentColor}
+#secs{font-size:28px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}#secs.word{font-size:16px}
+#clock.on #play{background:var(--ink);color:#fff;border-color:#fff}#clock.low #play{background:var(--low);color:#fff;border-color:#fff}
+#redo{width:52px;height:52px;padding:0;border-radius:50%;border:3px solid var(--ink);box-shadow:0 4px 12px rgb(0 0 0/.3)}#redo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #notes{display:block;width:100%;min-height:104px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 4px}
 #pick .guess{padding:0 0 10px}#pick .guess>div{display:flex;align-items:center;gap:10px}#pick .guess label{flex:1}
 #pick .guess input.said{width:150px;height:auto;min-height:46px;font-size:17px;padding:6px 10px;flex:none;border:3px solid var(--ink)}
@@ -85,13 +88,13 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 .modes .cats label:has(:checked){background:var(--ink);color:#fff}.modes .cats label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .modes .cats input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
 .modes textarea{display:block;width:100%;min-height:120px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 8px}
-#turnBox{display:flex;gap:10px;align-items:end;margin:0 0 14px}#turnBox label{flex:none;font-size:15px;line-height:1.2}#per{display:block;width:104px;margin:6px 0 0;padding:8px 12px;text-align:center;font-weight:700}.modes select{width:100%;min-height:50px;font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:8px 12px;margin:6px 0 12px}
+#turnBox{margin:0 0 14px}#turnBox label{display:flex;align-items:center;gap:12px}#per{width:96px;margin:0;padding:8px 12px;text-align:center;font-weight:700}.modes select{width:100%;min-height:50px;font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:8px 12px;margin:6px 0 12px}
 .modes .two{display:flex;gap:10px}.modes .two label{flex:1}.modes .two input{font-size:17px;padding:8px 12px}
 .modes .bad{color:#7d0028;font-weight:700;margin:0}
 #idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
 #net{font-size:14px;margin:0 0 10px}
 #err{color:#a00036;font-weight:700}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;width:max-content;max-width:90vw}
+#toast{position:fixed;z-index:4;left:50%;bottom:124px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;width:max-content;max-width:90vw}
 dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)}
 dialog::backdrop{background:rgb(20 12 35/.75)}
 </style>
@@ -114,8 +117,7 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
 
   <section id="room" hidden>
     <p id="net" role="status">Conectando…</p>
-    <div id="clock" hidden><span id="secs" role="timer"></span><button id="stop" hidden>Detener</button></div>
-    <div id="turnBox" hidden><label for="per">Segundos<input id="per" inputmode="numeric" autocomplete="off" maxlength="3"></label><button class="soft" id="start" hidden>Iniciar turno</button></div>
+    <div id="turnBox" hidden><label for="per">Segundos por turno<input id="per" inputmode="numeric" autocomplete="off" maxlength="3"></label></div>
     <p id="mute" hidden>Tocá la pantalla para activar el sonido del reloj.</p>
     <div id="me">
       <div id="hello"></div>
@@ -140,6 +142,10 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
     <div class="row"><button class="soft" id="more">Otra idea</button><button class="soft" id="leave">Salir de la sala</button></div>
   </section>
 </main>
+<div id="clock" hidden>
+  <button class="soft" id="redo" aria-label="Reiniciar el reloj" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 3v5h5"/></svg></button>
+  <button id="play"><span id="secs" role="timer"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path id="icon"/></svg></button>
+</div>
 <div id="toast" role="status" hidden></div>
 <dialog id="dlg"><p id="q"></p><div class="row"><button class="soft" id="no">Cancelar</button><button id="yes">Sí</button></div></dialog>
 
@@ -249,7 +255,7 @@ function picker(box, onchange){
 let res = {}, dirty = false; // res: lo que dijo y lo que tenía cada uno, por ronda del modo plata
 // Personajes de cada ronda: { ronda: { jugador: [versión, nombre] } }. Viajan en el estado para que no se repitan.
 let casts = {};
-let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, clock = { k:0, end:0 }, tick, peek = '', peekAt = 0, peekTimer;
+let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, clock = { k:0, end:0, rest:0 }, tick, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
@@ -302,7 +308,7 @@ const okCast = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] > 0 && ty
 const valueText = id => cfg.m === 'quien' ? charOf(round, id) || '…' : cfg.m === 'edad' ? String(ageOf(id)) : money(moneyOf(id), cfg.cur);
 
 // Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
-const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())], g:cfg, s:recent(res, round), q:recent(casts, round) });
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, clock.rest || Math.max(0, clock.end - Date.now()), clock.rest ? 1 : 0], g:cfg, s:recent(res, round), q:recent(casts, round) });
 async function send(){
   clearTimeout(pending); pending = 0;
   if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
@@ -342,8 +348,8 @@ async function receive(buf){
   for (const r in w) if (/^\d+$/.test(r) && Array.isArray(w[r]) && !wins[r]){ wins[r] = w[r].filter(x => typeof x === 'string'); news = true; }
   for (const r in wins) if (!w[r]) more = true;
   // Viaja el tiempo que falta y no la hora, porque los relojes de los celulares no coinciden.
-  const [k, left] = Array.isArray(m.t) ? m.t : [0, 0];
-  if (Number.isInteger(k) && k > clock.k && Number.isFinite(left)) setClock(k, Math.min(left, 999000));
+  const [k, left, paused] = Array.isArray(m.t) ? m.t : [0, 0];
+  if (Number.isInteger(k) && k > clock.k && Number.isFinite(left)) setClock(k, Math.min(left, 999000), !!paused);
   else if (!(k >= clock.k)) more = true;
   if (m.n < round) more = true;
   if (more){ if (!pending) pending = setTimeout(send, 100 + Math.random() * 500); } else { clearTimeout(pending); pending = 0; }
@@ -456,7 +462,8 @@ const PER = { edad:30, plata:30, quien:60 };
 const per = () => store.get('segundos')?.[cfg.m] || PER[cfg.m];
 function setPer(){ const n = Math.round(Number($('per').value.replace(/\D/g, ''))) || PER[cfg.m], s = Math.min(999, Math.max(5, n)); store.set('segundos', { ...store.get('segundos'), [cfg.m]:s }); $('per').value = s; }
 let audio, wake;
-function setClock(k, left){ clock = { k, end:left > 0 ? Date.now() + left : 0 }; save(); run(); }
+// end: a qué hora termina; rest: lo que quedaba al pausar.
+function setClock(k, left, paused){ clock = { k, end:left > 0 && !paused ? Date.now() + left : 0, rest:left > 0 && paused ? left : 0 }; save(); run(); }
 function run(){
   clearInterval(tick); $('clock').classList.remove('low');
   if (me && clock.end > Date.now()){
@@ -465,15 +472,26 @@ function run(){
   } else { wake?.release(); wake = null; }
   paint();
 }
+const ICON = { play:'M7 4v16l13-8z', pause:'M6 4h4v16H6zM14 4h4v16h-4z' };
+const mmss = n => n < 60 ? String(n) : Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 function paint(){
-  const left = clock.end - Date.now(), on = !!me && left > 0;
-  if (!on && clock.end && me && left > -3000 && $('secs').dataset.k !== String(clock.k)){
-    $('secs').dataset.k = clock.k; clearInterval(tick); $('secs').textContent = '¡Tiempo!'; $('stop').hidden = true; alarm();
+  const left = clock.end - Date.now(), on = !!me && left > 0, boss = isAdmin();
+  const over = !on && clock.end && me && left > -3000 && $('secs').dataset.k !== String(clock.k);
+  if (over){
+    $('secs').dataset.k = clock.k; clearInterval(tick); alarm();
     tick = setTimeout(() => { $('clock').classList.remove('low'); wake?.release(); wake = null; paint(); }, 4000);
-    return;
   }
-  if (on){ const n = Math.ceil(left / 1000); $('secs').textContent = n < 60 ? n : Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); $('clock').classList.toggle('low', left <= 5000); }
-  $('clock').hidden = !on; $('stop').hidden = !isAdmin(); $('start').hidden = $('turnBox').hidden = on || !isAdmin(); if (document.activeElement !== $('per')) $('per').value = per();
+  if (document.activeElement !== $('per')) $('per').value = per();
+  $('turnBox').hidden = !boss;
+  // Los demás ven la burbuja solo cuando hay un turno en marcha o en pausa.
+  $('clock').hidden = !me || !(on || over || clock.rest || boss);
+  $('clock').classList.toggle('on', on); $('clock').classList.toggle('low', !!over || on && left <= 5000);
+  $('secs').textContent = over ? '¡Tiempo!' : mmss(on || clock.rest ? Math.ceil((on ? left : clock.rest) / 1000) : per());
+  $('secs').classList.toggle('word', !!over);
+  $('icon').setAttribute('d', boss && !on ? ICON.play : ICON.pause);
+  $('icon').parentNode.style.display = boss || clock.rest ? '' : 'none';
+  $('play').disabled = !boss; $('play').setAttribute('aria-label', !boss ? (clock.rest ? 'Reloj en pausa' : 'Reloj del turno') : on ? 'Pausar' : clock.rest ? 'Seguir' : 'Iniciar turno');
+  $('redo').hidden = !boss || !(on || clock.rest);
   $('mute').hidden = !on || audio?.state === 'running';
 }
 // Los navegadores solo dejan sonar después de un toque en la página.
@@ -603,10 +621,16 @@ function endRound(swap){
 }
 $('next').onclick = () => endRound(false);
 $('swap').onclick = () => endRound(true);
-$('start').onclick = () => { if (isAdmin()){ setPer(); setClock(clock.k + 1, Number($('per').value) * 1000); send(); } };
-$('per').onchange = setPer; $('per').onfocus = () => $('per').select();
+$('play').onclick = () => {
+  if (!isAdmin()) return;
+  if (document.activeElement === $('per')) setPer();
+  const left = clock.end - Date.now();
+  left > 0 ? setClock(clock.k + 1, left, true) : setClock(clock.k + 1, clock.rest || per() * 1000);
+  send();
+};
+$('redo').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, 0); send(); } };
+$('per').onchange = () => { setPer(); paint(); }; $('per').onfocus = () => $('per').select();
 $('recast').onclick = () => ask('¿Cambiar tu personaje por otro? Sirve si los demás no lo conocen.', () => { deal(round, me.id); save(); send(); draw(); toast('Listo, ya tenés otro personaje.'); });
-$('stop').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, 0); send(); } };
 $('endNo').onclick = () => $('end').close();
 $('endYes').onclick = () => {
   if (!isAdmin()) return $('end').close();
@@ -618,7 +642,7 @@ $('endYes').onclick = () => {
   if (['m', 'min', 'max', 'cur', 'cats', 'own'].some(k => String(g[k]) !== String(cfg[k]))){ cfg = { ...clean(g), v:cfg.v + 1 }; paintMode(); }
   wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
   medir('ronda', { juego:was, jugadores:live().length });
-  if (clock.end > Date.now()) setClock(clock.k + 1, 0);
+  if (clock.rest || clock.end > Date.now()) setClock(clock.k + 1, 0);
   if (cfg.m === 'quien') for (const [id] of live()) deal(round + 1, id);
   setRound(round + 1, cfg.m !== was); save(); send();
 };
