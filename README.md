@@ -1,14 +1,8 @@
-# ¿A esta edad puedo…?
+# Otra ronda
 
-Juego: a cada uno le toca algo que todos ven, menos vos. Hay dos modos:
+Juegos para jugar con amigos: https://otraronda.vercel.app
 
-- **La edad:** entre 1 y 105 años.
-- **La plata:** el admin elige la moneda y el rango.
+- `sala.html`: **¿Qué edad tengo?** y **¿Cuánta plata tengo?** Salas por link, cada uno con su celular. Se sincronizan por relays MQTT públicos, con mensajes cifrados; la clave sale del link.
+- `cancion.html`: **¿Qué canción es?** Un solo celular, el del DJ. Reproduce listas públicas con el reproductor oficial de YouTube. No guarda música.
 
-En `cancion.html` hay otro juego, **¿Qué canción es?**, para un solo teléfono. Reproduce listas públicas con el reproductor oficial de YouTube, o archivos propios que no se suben. No guarda música.
-
-**Jugar:** https://diegosan8.github.io/a-esta-edad/
-
-- Todo el juego está en `index.html`. No hay servidor propio ni paso de compilación.
-- Los celulares se sincronizan por relays MQTT públicos, con los mensajes cifrados. La clave sale del link de la sala.
-- Cada cambio en `main` se publica solo con GitHub Pages.
+Son páginas sueltas, sin servidor propio ni compilación. Cada cambio en `main` se publica solo.

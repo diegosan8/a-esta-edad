@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>¿Qué canción es?</title>
+<title>¿Qué canción es? | Otra ronda</title>
 <meta name="description" content="Adiviná la canción con un segundo de música. Se juega desde el teléfono del DJ.">
 <meta name="theme-color" content="#7cc4ff">
 <meta name="robots" content="noindex">
@@ -41,7 +41,12 @@ form{display:flex;gap:10px}
 @keyframes fill{to{transform:scaleX(1)}}
 #clues{margin:14px 0;padding:0;list-style:none;display:grid;gap:8px}
 #clues li{background:#fff;border-radius:14px;padding:12px 14px;font-weight:700;overflow-wrap:anywhere}
-#answer{background:#fff;border-radius:20px;padding:16px;margin:14px 0}
+#answer{display:block;width:100%;padding:0;margin:14px 0;background:none;color:var(--ink);text-align:left;perspective:900px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#answer .in{display:grid;transform-style:preserve-3d;transition:transform .22s}#answer.up .in{transform:rotateX(180deg)}
+#answer .f{grid-area:1/1;border-radius:20px;padding:16px;min-height:104px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:center;font-weight:400}
+#answer .front{background:repeating-linear-gradient(45deg,var(--ink) 0 12px,#1b3270 12px 24px);color:#fff;border:5px solid #fff;text-align:center;font-weight:700}
+#answer .back{background:#fff;transform:rotateX(180deg)}
+@media(prefers-reduced-motion:reduce){#answer .in{transition:none}}
 #answer strong{display:block;font-size:26px;line-height:1.15;font-weight:900;color:var(--accent);overflow-wrap:anywhere}
 #who{display:grid;gap:10px}#who .p{display:grid;grid-template-columns:minmax(64px,1fr) auto;gap:8px;align-items:center}#who .p span{font-weight:700;overflow-wrap:anywhere}
 #who .p{background:#ffffff66;border-radius:16px;padding:8px 8px 8px 12px}#who .p .b{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}#who .bad[aria-pressed=true]{background:#c8102e}
@@ -54,7 +59,9 @@ form{display:flex;gap:10px}
 .msg{font-weight:700}
 #cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .pick{background:#fff;color:var(--ink);min-height:60px}.pick[aria-pressed=true]{background:var(--ink);color:#fff}
-#video{border-radius:14px;overflow:hidden;margin:0 0 12px;background:#000;aspect-ratio:16/9;min-height:200px;width:100%}#video iframe{display:block;width:100%;height:100%}
+#video{border-radius:14px;overflow:hidden;margin:0 0 12px;background:#000;aspect-ratio:16/9;min-height:200px;width:100%}#video{position:relative}#video iframe{display:block;width:100%;height:100%}
+/* El video muestra el título: solo se ve mientras suena. */
+#video.off{background:var(--ink)}#video.off iframe{visibility:hidden}#video.off::before{content:'El video aparece solo mientras suena';position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#fff;font-weight:700}
 #pass{background:var(--ink);color:#fff;border-radius:24px;padding:28px 20px;text-align:center}#pass strong{display:block;font-size:34px;line-height:1.1;margin:0 0 10px;color:var(--bg);overflow-wrap:anywhere}#pass button{background:var(--bg);color:var(--ink);width:100%;margin-top:8px}
 #hint{background:#fff;border-radius:14px;padding:12px 14px;font-weight:700;margin:0 0 12px}a{color:inherit}
 dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)}dialog::backdrop{background:#0d1f4abb}
@@ -64,7 +71,7 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
 <main>
   <section id="setup">
     <h1>¿Qué canción es?</h1>
-    <p>El DJ tiene el teléfono y no lo muestra. Cada canción la juega uno: escucha un segundo y tiene 90 para sacar la banda, el tema o los dos. Puede pedir ayuda: más tiempo de música o una pista bajan 1 punto; escuchar otra parte, medio.</p>
+    <p>El DJ tiene el teléfono: la respuesta está tapada y se ve al tocarla. Cada canción la juega uno: escucha un segundo y tiene 90 para sacar la banda, el tema o los dos. Puede pedir ayuda: más tiempo de música o una pista bajan 1 punto; escuchar otra parte, medio.</p>
     <p><strong>Robo:</strong> si no la saca, cualquiera de la mesa puede arriesgar una vez. Si acierta, suma. Si falla, pierde la mitad de lo que había en juego.</p>
     <h2>Jugadores</h2>
     <form id="add"><input type="text" id="name" maxlength="20" aria-label="Nombre del jugador" placeholder="Nombre" autocomplete="off"><button>Agregar</button></form>
@@ -101,7 +108,7 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
     <div class="row" id="extra" style="margin-bottom:14px"><button class="soft" id="part">Otra parte (−0,5)</button><button class="soft" id="skip">Saltear canción</button></div>
     <button id="reveal" style="width:100%">Ver la respuesta</button>
     <div id="done" hidden>
-      <div id="answer"><span id="ansText"></span><strong id="title"></strong><span id="artist"></span></div>
+      <button id="answer" aria-label="Ver la respuesta"><span class="in"><span class="f front">Respuesta para el DJ<br>Tocá para verla</span><span class="f back"><strong id="title"></strong><span id="artist"></span></span></span></button>
       <h2 style="margin-top:0" id="whoTitle"></h2>
       <div id="who"></div>
       <button class="soft" id="steal" style="width:100%;margin-top:10px"></button>
@@ -305,7 +312,7 @@ function playVideo(){
   if (!yt || !buffer) return;
   const secs = STEPS[step], from = start; let began = 0; const asked = Date.now();
   source = { stop:() => { clearInterval(poll); yt.pauseVideo(); } };
-  $('hint').hidden = true; yt.seekTo(from, true); yt.playVideo(); label();
+  $('hint').hidden = true; label(); yt.seekTo(from, true); yt.playVideo();
   // El tiempo se cuenta desde que la canción avanza, no desde el toque: así la carga no descuenta.
   poll = setInterval(() => {
     const t = yt.getCurrentTime() || 0;
@@ -358,9 +365,9 @@ const free = () => (song?.artist ? ['banda', 'tema'] : ['tema']).filter(k => !ta
 const fine = () => Math.max(1, Math.round(free().reduce((s, k) => s + value(k), 0) / 2));
 const what = h => h.fallo ? 'falló el robo' : (h.robo ? 'robó ' : '') + (h.banda && h.tema ? 'banda y tema' : h.banda ? 'banda' : 'tema');
 const sec = n => n + (n === 1 ? ' segundo' : ' segundos');
-function label(){ $('playText').textContent = source ? 'Parar' : !buffer ? 'Preparando…' : open ? 'Escuchar un poco más' : 'Escuchar ' + sec(STEPS[step]); $('play').disabled = !buffer; }
+function label(){ $('video').classList.toggle('off', !source); $('playText').textContent = source ? 'Parar' : !buffer ? 'Preparando…' : open ? 'Escuchar un poco más' : 'Escuchar ' + sec(STEPS[step]); $('play').disabled = !buffer; }
 async function next(){
-  stop(); buffer = null; open = false; step = 0; shown = 0; parts = 0; hit = {}; steal = false; resetClock();
+  stop(); buffer = null; open = false; step = 0; shown = 0; parts = 0; hit = {}; steal = false; cover(); resetClock();
   const mine = ++loading;
   for (;;){
     let left = songs.filter(s => !save.used.includes(s.key));
@@ -393,7 +400,6 @@ function draw(){
   $('clue').disabled = !buffer || shown >= list.length; $('clue').textContent = $('clue').disabled ? 'No hay más pistas' : 'Pista escrita (−1)';
   $('clues').replaceChildren(...list.slice(0, shown).map(c => Object.assign(document.createElement('li'), { textContent:c })));
   $('reveal').hidden = all; $('done').hidden = !(all && buffer);
-  $('ansText').textContent = dj ? 'Respuesta, solo para el DJ' : '';
   $('title').textContent = all ? song.title : ''; $('artist').textContent = all ? [song.artist, song.album, song.year || ''].filter(Boolean).join(' · ') : '';
   if (steal) $('worthText').textContent = free().length ? 'para robar: ' + free().map(k => k + ' ' + fmt(value(k))).join(', ') + '. Si falla, −' + fine() : 'ya no queda nada para robar';
   const others = save.players.filter(n => n !== djName() && n !== me);
@@ -462,6 +468,17 @@ for (const b of document.querySelectorAll('[data-dj],[data-from]')) b.onclick = 
 $('url').value = save.url;
 $('part').onclick = () => { stop(); start = spot(); parts++; draw(); play(); };
 $('skip').onclick = () => next();
+// Respuesta tapada: un toque la muestra 4 segundos; con el dedo apoyado, hasta soltar.
+let seen = 0, seenTimer;
+function cover(){ clearTimeout(seenTimer); seen = 0; $('answer').classList.remove('up'); }
+function uncover(){ clearTimeout(seenTimer); $('answer').classList.add('up'); }
+const coverSoon = () => { clearTimeout(seenTimer); seenTimer = setTimeout(cover, 4000); };
+$('answer').onpointerdown = e => { if (e.button) return; if ($('answer').classList.contains('up')) return cover(); uncover(); seen = Date.now(); };
+$('answer').onclick = e => { if (!e.detail) $('answer').classList.contains('up') ? cover() : (uncover(), coverSoon()); };
+$('answer').oncontextmenu = e => e.preventDefault();
+addEventListener('pointerup', () => { if (!seen) return; const held = Date.now() - seen > 350; seen = 0; held ? cover() : coverSoon(); });
+addEventListener('pointercancel', () => { if (seen) cover(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) cover(); });
 $('play').onclick = play;
 $('more').onclick = () => { stop(); step++; draw(); play(); };
 $('clue').onclick = async () => {
