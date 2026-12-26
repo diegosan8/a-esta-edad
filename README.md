@@ -5,7 +5,7 @@ Juego: a cada uno le toca algo que todos ven, menos vos. Hay dos modos:
 - **La edad:** entre 1 y 105 años.
 - **La plata:** el admin elige la moneda y el rango.
 
-En `cancion.html` hay otro juego, **¿Qué canción es?**, para un solo teléfono. Usa archivos de audio del propio teléfono, que no se suben.
+En `cancion.html` hay otro juego, **¿Qué canción es?**, para un solo teléfono. Reproduce listas públicas con el reproductor oficial de YouTube, o archivos propios que no se suben. No guarda música.
 
 **Jugar:** https://diegosan8.github.io/a-esta-edad/
 

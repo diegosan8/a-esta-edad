@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>¿Qué canción es?</title>
-<meta name="description" content="Adiviná la canción con un segundo de música. Se juega en un solo teléfono.">
+<meta name="description" content="Adiviná la canción con un segundo de música. Se juega desde el teléfono del DJ.">
 <meta name="theme-color" content="#7cc4ff">
 <meta name="robots" content="noindex">
 <style>
@@ -46,7 +46,12 @@ form{display:flex;gap:10px}
 #rank li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:2px solid #0d1f4a33;font-weight:700}
 #rank span{overflow-wrap:anywhere}
 #log p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
-.msg{font-weight:700}a{color:inherit}
+.msg{font-weight:700}
+#cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.pick{background:#fff;color:var(--ink);min-height:60px}.pick[aria-pressed=true]{background:var(--ink);color:#fff}
+#video{border-radius:14px;overflow:hidden;margin:0 0 12px;background:#000;aspect-ratio:16/9;min-height:200px;width:100%}#video iframe{display:block;width:100%;height:100%}
+#pass{background:var(--ink);color:#fff;border-radius:24px;padding:28px 20px;text-align:center}#pass strong{display:block;font-size:34px;line-height:1.1;margin:0 0 10px;color:var(--bg);overflow-wrap:anywhere}#pass button{background:var(--bg);color:var(--ink);width:100%;margin-top:8px}
+#hint{background:#fff;border-radius:14px;padding:12px 14px;font-weight:700;margin:0 0 12px}a{color:inherit}
 dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)}dialog::backdrop{background:#0d1f4abb}
 </style>
 </head>
@@ -54,19 +59,30 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
 <main>
   <section id="setup">
     <h1>¿Qué canción es?</h1>
-    <p>Suena un segundo de una canción. Si nadie la saca, eligen: más tiempo o una pista escrita. Cada ayuda le baja un punto. Se juega en este teléfono.</p>
+    <p>El DJ tiene el teléfono y no lo muestra. Suena un segundo de una canción; si nadie la saca, piden más tiempo o una pista que lee el DJ. Cada ayuda le baja un punto.</p>
     <h2>Jugadores</h2>
     <form id="add"><input type="text" id="name" maxlength="20" aria-label="Nombre del jugador" placeholder="Nombre" autocomplete="off"><button>Agregar</button></form>
     <ul id="names"></ul>
-    <h2>Música</h2>
-    <p>Elegí archivos de audio de este teléfono, por ejemplo MP3. Quedan acá: no se suben a ningún lado.</p>
-    <label class="file soft" style="width:100%"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple><span id="fileText">Elegir canciones</span></label>
+    <h2>¿Quién es el DJ?</h2>
+    <div class="row"><button class="pick" data-dj="fijo">Siempre el mismo, no juega</button><button class="pick" data-dj="rota">Va rotando entre todos</button></div>
+    <h2>Categoría</h2>
+    <div id="cats"></div>
+    <div id="own" hidden>
+      <p style="margin-top:14px">Elegí archivos de audio de este teléfono, por ejemplo MP3. No se suben a ningún lado.</p>
+      <label class="file soft" style="width:100%"><input type="file" id="files" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple><span id="fileText">Elegir canciones</span></label>
+    </div>
+    <div id="link" hidden><p style="margin-top:14px"><label for="url">Pegá el link de una lista pública de YouTube</label></p><input type="text" id="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/playlist?list=…"></div>
+    <h2>¿Desde dónde suena?</h2>
+    <div class="row"><button class="pick" data-from="inicio">Desde el comienzo</button><button class="pick" data-from="medio">Desde el medio</button></div>
     <p class="msg" id="ready" role="status" style="margin-top:12px"></p>
     <button class="main" id="begin" disabled>Empezar</button>
     <p style="margin-top:20px"><a href="./">Volver a los otros juegos</a></p>
   </section>
 
+  <section id="pass" hidden><p>Pasale el teléfono a</p><strong id="passName"></strong><p>Los demás no miren la pantalla.</p><button id="passOk"></button></section>
   <section id="game" hidden>
+    <div id="video" hidden><div id="yt"></div></div>
+    <p id="hint" role="status" hidden></p>
     <div id="deck">
       <p id="turn"></p>
       <div id="worth"></div>
@@ -75,9 +91,10 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
       <div class="row" id="helps"><button class="soft" id="more"></button><button class="soft" id="clue"></button></div>
     </div>
     <ul id="clues" aria-live="polite"></ul>
+    <div class="row" id="extra" style="margin-bottom:14px"><button class="soft" id="part">Probar otra parte</button><button class="soft" id="skip">Saltear canción</button></div>
     <button id="reveal" style="width:100%">Ver la respuesta</button>
     <div id="done" hidden>
-      <div id="answer"><strong id="title"></strong><span id="artist"></span></div>
+      <div id="answer"><span id="ansText"></span><strong id="title"></strong><span id="artist"></span></div>
       <h2 style="margin-top:0">¿Quién acertó?</h2>
       <div class="row" id="who"></div>
       <button class="main" id="next" style="margin-top:14px"></button>
@@ -94,9 +111,18 @@ dialog{border:0;border-radius:20px;padding:22px;max-width:340px;color:var(--ink)
 const $ = id => document.getElementById(id);
 const STEPS = [1, 3, 5, 10, 15], TOP = 10;
 // Se guardan jugadores y puntos. La música no: hay que volver a elegirla si se recarga la página.
-let save = { players:[], log:[], used:[], turn:0 };
+let save = { players:[], log:[], used:[], turn:0, dj:'fijo', cat:'rock', from:'inicio', url:'' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem('cancion') || '{}') }; } catch {}
 const store = () => { try { localStorage.setItem('cancion', JSON.stringify(save)); } catch {} };
+// Listas públicas de YouTube. Se reproducen con su reproductor oficial, siempre a la vista del DJ.
+const CATS = {
+  rock:['Rock nacional', 'PL8qSav6H_QaqkyAkSLjp4cbZL-twcGN8C'], cumbia:['Cumbia', 'PLDgMDp_NgV7ORHQfqD47jXY9WYVdicr-O'], latino:['Pop latino 2000', 'PLvENYQDeSoxh38PpCZ8DVPvLMIPfaUzxY'],
+  regue:['Reggaetón viejo', 'PLwBHCmv7KSyyAhglvEgqAERzY2tJL8oJq'], ochentas:['Los 80 en inglés', 'PLCD0445C57F2B7F41'], noventas:['90 y 2000 en inglés', 'PLGBuKfnErZlBY9HuzOCx69yJaX5494Isl'],
+  link:['Otra lista de YouTube'], own:['Mis archivos']
+};
+let mine = [], yt = null, ytState = -1, ytErr = 0, poll, loadedList = '';
+const online = () => save.cat !== 'own';
+const wait = ms => new Promise(r => setTimeout(r, ms));
 let songs = [], song = null, step = 0, shown = 0, hit = [], open = false, audio, buffer, start = 0, source, stopTimer, loading = 0;
 
 /* ---------- datos del archivo ---------- */
@@ -161,6 +187,7 @@ function clues(s){
   if (s.artist) c.push('El artista empieza con ' + s.artist[0].toUpperCase());
   c.push('Iniciales del título: ' + words.map(w => (w.match(/[\p{L}\d]/u) || [w[0]])[0].toUpperCase()).join('. ') + '.');
   if (s.artist) c.push('La canta o la toca: ' + s.artist);
+  if (s.who) c.unshift(s.who);
   while (c.length > 5) c.splice(c.findIndex(x => x.startsWith('El título')) >= 0 ? c.findIndex(x => x.startsWith('El título')) : 2, 1);
   return c;
 }
@@ -184,6 +211,7 @@ async function load(s){
 }
 function stop(){ clearTimeout(stopTimer); try { source?.stop(); } catch {} source = null; $('bar').className = ''; label(); }
 function play(){
+  if (online()) return playVideo();
   unlock();
   if (source) return stop();
   if (!buffer) return;
@@ -195,6 +223,76 @@ function play(){
   stopTimer = setTimeout(stop, secs * 1000 + 60);
 }
 
+/* ---------- YouTube ---------- */
+async function player(){
+  if (yt) return yt;
+  if (!window.YT?.Player) await new Promise((ok, no) => { window.onYouTubeIframeAPIReady = ok; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 15000); });
+  return yt = await new Promise((ok, no) => {
+    const p = new YT.Player('yt', { width:'100%', height:'100%', playerVars:{ playsinline:1, rel:0, origin:location.origin }, events:{ onReady:() => ok(p), onError:e => { ytErr = e.data || -1; }, onStateChange:e => { ytState = e.data; } } });
+    setTimeout(no, 15000);
+  });
+}
+async function list(id){
+  if (loadedList === id && songs.length) return;
+  const p = await player(), before = (p.getPlaylist() || []).join(); ytErr = 0;
+  p.cuePlaylist({ listType:'playlist', list:id });
+  let ids; for (let i = 0; i < 60; i++){ await wait(200); ids = p.getPlaylist(); if (ytErr || ids?.length && ids.join() !== before) break; }
+  if (!ids?.length || ytErr) throw 0;
+  loadedList = id; songs = ids.map(v => ({ key:v, vid:v }));
+}
+const flat = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/vevo$|oficial$|official$/, '').replace(/[^a-z0-9]/g, '');
+function named(title, channel){
+  if (/ - Topic$/.test(channel)) return [clean(title), channel.replace(/ - Topic$/, '')];
+  const t = title.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/["“”❌]/g, '').replace(/\s+(ft|feat)\b\.?.*$/i, ' ').replace(/\b(video ?clip|video|audio|lyrics?|letra)\b.*$/i, ' ').replace(/\b(hd|hq|4k|1080p?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  let [a, ...b] = t.split(/\s+[-–—|:]\s*|\s*[|]\s*|:\s+/).map(x => x.replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
+  if (!b.length) return [a || title, channel.replace(/VEVO$/, '')];
+  if (flat(b[0]) && flat(channel).includes(flat(b[0])) && !flat(channel).includes(flat(a))) [a, b[0]] = [b[0], a];
+  return [b[0], a];
+}
+async function cue(s){
+  const p = await player(); ytErr = 0; ytState = -1; clearInterval(poll);
+  const info = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + s.vid))).json();
+  if (/\b(mix|enganchad\w*|megamix|mega|compilad\w*|full album|disco completo|grandes exitos|greatest hits)\b/i.test(info.title) || /^(ATIPIK|Alex Parker)$/i.test(info.author_name)) throw 0;
+  [s.title, s.artist] = named(info.title, info.author_name); s.album = ''; s.genre = ''; s.year = 0;
+  p.cueVideoById({ videoId:s.vid });
+  for (let i = 0; i < 40 && !(ytState === 5 && p.getDuration() > 0) && !ytErr; i++) await wait(150);
+  s.dur = p.getDuration() || 0;
+  if (ytErr || s.dur > 480) throw 0;
+  s.facts = facts(s);
+}
+// Datos del artista y año, de la base abierta MusicBrainz. Si no responde, se juega con las otras pistas.
+async function facts(s){
+  const ask = async u => { for (let i = 0; i < 4; i++){ const r = await fetch('https://musicbrainz.org/ws/2/' + u).catch(() => 0); if (r?.ok) return r.json(); await wait(1300 + i * 500); } return {}; };
+  const q = x => '"' + x.replace(/["\\]/g, '') + '"', out = {};
+  try {
+    const a = (await ask('artist?fmt=json&limit=5&query=' + encodeURIComponent('artist:' + q(s.artist)))).artists?.find(x => flat(x.name) === flat(s.artist) && x.score > 80);
+    if (a){
+      const from = a.country ? new Intl.DisplayNames('es', { type:'region' }).of(a.country) : '', y = Number((a['life-span']?.begin || '').slice(0, 4)), group = a.type === 'Group';
+      if (from || group) out.who = (group ? 'Es un grupo' : a.gender === 'female' ? 'Es una solista' : a.gender === 'male' ? 'Es un solista' : 'Es un artista') + (from ? ' de ' + from : '') + (group && y ? ', formado en ' + y : '');
+    }
+    await wait(1200);
+    const r = (await ask('recording?fmt=json&limit=50&query=' + encodeURIComponent('recording:' + q(s.title) + ' AND artist:' + q(s.artist)))).recordings || [];
+    const y = r.filter(x => flat(x.title).startsWith(flat(s.title)) && x['artist-credit']?.some(c => flat(c.name) === flat(s.artist))).map(x => Number((x['first-release-date'] || '').slice(0, 4))).filter(y => y > 1899).sort();
+    if (y.length) out.year = y[0];
+  } catch {}
+  return out;
+}
+function playVideo(){
+  if (source) return stop();
+  if (!yt || !buffer) return;
+  const secs = STEPS[step], from = start; let began = 0; const asked = Date.now();
+  source = { stop:() => { clearInterval(poll); yt.pauseVideo(); } };
+  $('hint').hidden = true; yt.seekTo(from, true); yt.playVideo(); label();
+  // El tiempo se cuenta desde que la canción avanza, no desde el toque: así la carga no descuenta.
+  poll = setInterval(() => {
+    const t = yt.getCurrentTime() || 0;
+    if (!began){
+      if (ytState === 1 && t > from + .01 && t < from + 3){ began = Date.now() - (t - from) * 1000; $('bar').style.animationDuration = secs + 's'; $('bar').className = 'go'; }
+      else if (Date.now() - asked > 4000){ $('hint').textContent = 'Si no arranca, tocá play en el video: se corta solo a tiempo. Si hay una publicidad, esperá a que termine.'; $('hint').hidden = false; }
+    } else if (Date.now() - began >= secs * 1000 - 40) stop();
+  }, 30);
+}
+
 /* ---------- juego ---------- */
 const worth = () => TOP - step - shown;
 const sec = n => n + (n === 1 ? ' segundo' : ' segundos');
@@ -204,28 +302,37 @@ async function next(){
   const mine = ++loading;
   for (;;){
     let left = songs.filter(s => !save.used.includes(s.key));
-    if (!left.length){ if (!songs.length) return setup('No se pudo reproducir ninguna de esas canciones. Probá con otras.'); const k = songs.map(s => s.key); save.used = save.used.filter(x => !k.includes(x)); left = songs.length > 1 ? songs.filter(s => s !== song) : songs; }
+    if (!left.length){ if (!songs.length){ loadedList = ''; return setup('No se pudo reproducir ninguna de esas canciones. Probá con otra categoría.'); } const k = songs.map(s => s.key); save.used = save.used.filter(x => !k.includes(x)); left = songs.length > 1 ? songs.filter(s => s !== song) : songs; }
     song = left[Math.floor(Math.random() * left.length)]; draw();
     try {
-      const r = await load(song); if (mine !== loading) return;
-      [buffer, start] = r; if (buffer.duration - start < 1) throw 0;
+      if (online()){ song.clues = null; await cue(song); if (mine !== loading) return; buffer = true; start = save.from === 'medio' ? spot() : 0; }
+      else { const r = await load(song); if (mine !== loading) return; [buffer, start] = r; song.at = start; if (buffer.duration - start < 1) throw 0; if (save.from === 'medio') start = spot(); }
       save.used.push(song.key); store(); return draw();
     } catch { if (mine !== loading) return; buffer = null; songs = songs.filter(s => s !== song); } // no se puede leer: pasa a otra
   }
 }
+const spot = () => { const d = online() ? song.dur : buffer.duration; return Math.max(0, Math.min(d - 16, d * (.25 + Math.random() * .4))); };
+const djName = () => save.dj === 'rota' ? save.players[save.turn % save.players.length] : '';
+const chooser = () => { const g = save.players.filter(n => n !== djName()); return g[save.turn % g.length]; };
+function pass(){
+  if (save.dj !== 'rota') return next();
+  loading++; stop(); $('game').hidden = true; $('pass').hidden = false; $('passName').textContent = djName(); $('passOk').textContent = 'Soy ' + djName() + ', empezar'; scrollTo(0, 0);
+}
 function points(){ const p = Object.fromEntries(save.players.map(n => [n, 0])); for (const l of save.log) for (const n of l.who) if (n in p) p[n] += l.pts; return p; }
 function draw(){
-  const list = song.clues ||= clues(song), ps = points();
-  if (open) for (const n of hit) ps[n] += worth();
-  $('turn').textContent = 'Eligen la ayuda: ' + save.players[save.turn % save.players.length];
+  const dj = online(), list = song.clues || (song.title ? clues(song) : []), ps = points(), all = open || dj;
+  if (all) for (const n of hit) ps[n] += worth();
+  $('turn').textContent = (djName() ? 'DJ: ' + djName() + '. ' : '') + 'Elige la ayuda: ' + chooser();
   $('worth').textContent = worth(); $('worthText').textContent = worth() === 1 ? 'punto en juego' : 'puntos en juego';
-  $('helps').hidden = open;
+  $('helps').hidden = open; $('video').hidden = !dj; $('extra').hidden = open;
+  $('part').disabled = $('skip').disabled = !buffer;
   $('more').disabled = step >= STEPS.length - 1; $('more').textContent = $('more').disabled ? 'No hay más tiempo' : 'Más tiempo: ' + sec(STEPS[step + 1]) + ' (−1)';
-  $('clue').disabled = shown >= list.length; $('clue').textContent = $('clue').disabled ? 'No hay más pistas' : 'Pista escrita (−1)';
+  $('clue').disabled = !buffer || shown >= list.length; $('clue').textContent = $('clue').disabled ? 'No hay más pistas' : 'Pista escrita (−1)';
   $('clues').replaceChildren(...list.slice(0, shown).map(c => Object.assign(document.createElement('li'), { textContent:c })));
-  $('reveal').hidden = open; $('done').hidden = !open;
-  $('title').textContent = open ? song.title : ''; $('artist').textContent = open ? [song.artist, song.album, song.year || ''].filter(Boolean).join(' · ') : '';
-  $('who').replaceChildren(...save.players.map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', hit.includes(n)); b.onclick = () => { hit = hit.includes(n) ? hit.filter(x => x !== n) : [...hit, n]; draw(); }; return b; }));
+  $('reveal').hidden = all; $('done').hidden = !(all && buffer);
+  $('ansText').textContent = dj ? 'Respuesta, solo para el DJ' : '';
+  $('title').textContent = all ? song.title : ''; $('artist').textContent = all ? [song.artist, song.album, song.year || ''].filter(Boolean).join(' · ') : '';
+  $('who').replaceChildren(...save.players.filter(n => n !== djName()).map(n => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', hit.includes(n)); b.onclick = () => { hit = hit.includes(n) ? hit.filter(x => x !== n) : [...hit, n]; draw(); }; return b; }));
   $('next').textContent = hit.length ? 'Sumar ' + worth() + ' y seguir' : 'Nadie acertó, seguir';
   $('rank').replaceChildren(...Object.entries(ps).sort((a, b) => b[1] - a[1]).map(([n, p]) => { const li = document.createElement('li'); li.append(Object.assign(document.createElement('span'), { textContent:n }), Object.assign(document.createElement('strong'), { textContent:p })); return li; }));
   $('logBox').hidden = !save.log.length;
@@ -235,10 +342,15 @@ function draw(){
 function setup(msg){
   loading++; stop(); $('setup').hidden = false; $('game').hidden = true;
   $('names').replaceChildren(...save.players.map(n => { const li = document.createElement('li'), b = document.createElement('button'); b.textContent = '×'; b.setAttribute('aria-label', 'Sacar a ' + n); b.onclick = () => { save.players = save.players.filter(x => x !== n); store(); setup(); }; li.append(n, b); return li; }));
-  $('ready').textContent = msg || (songs.length ? (songs.length === 1 ? '1 canción lista.' : songs.length + ' canciones listas.') : '');
-  $('fileText').textContent = songs.length ? 'Agregar más canciones' : 'Elegir canciones';
-  $('begin').disabled = !songs.length || !save.players.length;
-  $('begin').textContent = !save.players.length ? 'Falta agregar jugadores' : !songs.length ? 'Falta elegir música' : save.log.length ? 'Seguir jugando' : 'Empezar';
+  for (const b of document.querySelectorAll('[data-dj]')) b.setAttribute('aria-pressed', save.dj === b.dataset.dj);
+  for (const b of document.querySelectorAll('[data-from]')) b.setAttribute('aria-pressed', save.from === b.dataset.from);
+  $('cats').replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = document.createElement('button'); b.className = 'pick'; b.textContent = c[0]; b.setAttribute('aria-pressed', save.cat === k); b.onclick = () => { save.cat = k; store(); setup(); }; return b; }));
+  $('own').hidden = online(); $('link').hidden = save.cat !== 'link'; $('pass').hidden = true;
+  $('ready').textContent = msg || (!online() && mine.length ? (mine.length === 1 ? '1 canción lista.' : mine.length + ' canciones listas.') : '');
+  $('fileText').textContent = mine.length ? 'Agregar más canciones' : 'Elegir canciones';
+  const few = save.players.length < (save.dj === 'rota' ? 2 : 1), none = !online() && !mine.length;
+  $('begin').disabled = few || none;
+  $('begin').textContent = few ? 'Falta agregar jugadores' : none ? 'Falta elegir música' : save.log.length ? 'Seguir jugando' : 'Empezar';
 }
 $('add').onsubmit = e => {
   e.preventDefault(); const n = $('name').value.trim(); if (!n) return;
@@ -246,18 +358,39 @@ $('add').onsubmit = e => {
   save.players.push(n); $('name').value = ''; store(); setup(); $('name').focus();
 };
 $('files').onchange = async e => {
-  const fs = [...e.target.files], have = new Set(songs.map(s => s.key)); e.target.value = '';
-  for (let i = 0; i < fs.length; i++){ $('ready').textContent = 'Leyendo ' + (i + 1) + ' de ' + fs.length + '…'; const s = await read(fs[i]); if (!have.has(s.key)){ have.add(s.key); songs.push(s); } }
+  const fs = [...e.target.files], have = new Set(mine.map(s => s.key)); e.target.value = '';
+  for (let i = 0; i < fs.length; i++){ $('ready').textContent = 'Leyendo ' + (i + 1) + ' de ' + fs.length + '…'; const s = await read(fs[i]); if (!have.has(s.key)){ have.add(s.key); mine.push(s); } }
   setup();
 };
-$('begin').onclick = () => { unlock(); if (!audio) return setup('Este navegador no puede reproducir audio.'); $('setup').hidden = true; $('game').hidden = false; scrollTo(0, 0); next(); };
+$('begin').onclick = async () => {
+  if (!online()){ unlock(); if (!audio) return setup('Este navegador no puede reproducir audio.'); songs = [...mine]; loadedList = ''; }
+  else {
+    const id = save.cat === 'link' ? ($('url').value.match(/[?&]list=([\w-]+)/) || [])[1] : CATS[save.cat][1];
+    if (!id) return setup('Ese link no es de una lista. Tiene que incluir "list=".');
+    save.url = $('url').value; store(); $('begin').disabled = true; $('begin').textContent = 'Cargando la lista…';
+    try { await list(id); } catch { songs = []; loadedList = ''; return setup('No se pudo cargar esa lista. Revisá internet y que la lista sea pública.'); }
+  }
+  $('setup').hidden = true; $('game').hidden = false; scrollTo(0, 0); pass();
+};
+$('passOk').onclick = () => { $('pass').hidden = true; $('game').hidden = false; next(); };
+for (const b of document.querySelectorAll('[data-dj],[data-from]')) b.onclick = () => { if (b.dataset.dj) save.dj = b.dataset.dj; else save.from = b.dataset.from; store(); setup(); };
+$('url').value = save.url;
+$('part').onclick = () => { stop(); start = spot(); play(); };
+$('skip').onclick = () => next();
 $('play').onclick = play;
 $('more').onclick = () => { stop(); step++; draw(); play(); };
-$('clue').onclick = () => { shown++; draw(); };
+$('clue').onclick = async () => {
+  if (online() && !song.clues){
+    const s = song; $('clue').disabled = true; $('clue').textContent = 'Buscando pista…';
+    const f = await Promise.race([s.facts, wait(6000)]); if (s !== song) return;
+    Object.assign(s, f || {}); s.clues = clues(s);
+  }
+  shown++; draw();
+};
 $('reveal').onclick = () => { stop(); open = true; draw(); };
 $('next').onclick = () => {
   save.log.push({ song:song.title + (song.artist ? ', ' + song.artist : ''), who:save.players.filter(n => hit.includes(n)), pts:worth() });
-  save.turn++; store(); scrollTo(0, 0); next();
+  save.turn++; store(); scrollTo(0, 0); pass();
 };
 $('back').onclick = () => setup();
 $('reset').onclick = () => $('dlg').showModal();
