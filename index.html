@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// La dirección anterior lleva a la nueva, sin perder la sala.
+if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda.vercel.app/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash);
+</script>
 <title>Otra ronda</title>
 <meta name="description" content="Juegos para jugar con amigos: adiviná tu edad, tu plata o qué canción suena.">
 <meta property="og:title" content="Otra ronda">
