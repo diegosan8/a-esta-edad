@@ -237,25 +237,28 @@ async function player(){
 }
 async function list(id){
   if (loadedList === id && songs.length) return;
-  const p = await player(); let ids = CUMBIA;
+  let ids = CUMBIA;
   if (id !== 'propia'){
-    // YouTube entrega la lista de a partes y por un rato sigue dando la anterior: espera la nueva y que deje de crecer.
-    const head = l => (l || []).slice(0, 5).join(), before = head(p.getPlaylist()); let n = 0, same = 0; ytErr = 0; ids = null;
+    // Reproductor nuevo para cada lista: si se reutiliza, YouTube puede seguir informando la anterior.
+    if (yt){ yt.destroy(); yt = null; $('video').replaceChildren(Object.assign(document.createElement('div'), { id:'yt' })); }
+    const p = await player(); let n = 0, same = 0; ytErr = 0; ids = null;
     p.cuePlaylist({ listType:'playlist', list:id });
-    for (let i = 0; i < 75; i++){
-      await wait(200); const l = p.getPlaylist() || []; if (ytErr) break;
-      if (l.length && (head(l) !== before || i > 45 && p.getPlaylistId?.() === id)){ same = l.length === n ? same + 1 : 0; n = l.length; if (same > 3){ ids = l; break; } }
+    for (let i = 0; i < 75 && !ytErr; i++){
+      await wait(200); const l = p.getPlaylist() || [];
+      if (l.length){ same = l.length === n ? same + 1 : 0; n = l.length; if (same > 3){ ids = l; break; } }
     }
-  }
+  } else { await player(); ytErr = 0; }
   if (!ids?.length || ytErr) throw 0;
   loadedList = id; songs = ids.map(v => ({ key:v, vid:v }));
 }
 const flat = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/vevo$|oficial$|official$/, '').replace(/[^a-z0-9]/g, '');
 function named(title, channel){
   if (/ - Topic$/.test(channel)) return [clean(title), channel.replace(/ - Topic$/, '')];
+  const quoted = title.match(/^([^"“]{2,}?)\s*[-–:]?\s*["“]([^"”]+)["”]/);
+  if (quoted) return [quoted[2].trim(), quoted[1].trim()];
   const t = title.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/["“”❌]/g, '').replace(/\s+(ft|feat)\b\.?.*$/i, ' ').replace(/\b(video ?clip|video|audio|lyrics?|letra)\b.*$/i, ' ').replace(/[│.]+\s*$/, '').replace(/\b(hd|hq|4k|1080p?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   let [a, ...b] = t.split(/\s+[-–—|:]\s*|\s*[|]\s*|:\s+/).map(x => x.replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
-  if (!b.length) return [a || title, channel.replace(/VEVO$/, '')];
+  if (!b.length) return [a || title, /VEVO$/.test(channel) && flat(a) !== flat(channel) ? channel.replace(/VEVO$/, '').replace(/([a-z])([A-Z])/g, '$1 $2') : '']; // sin banda segura
   if (flat(b[0]) && flat(channel).includes(flat(b[0])) && !flat(channel).includes(flat(a))) [a, b[0]] = [b[0], a];
   return [b[0], a];
 }
@@ -264,6 +267,7 @@ async function cue(s){
   const info = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + s.vid))).json();
   if (/\b(mix|enganchad\w*|megamix|mega|compilad\w*|full album|disco completo|grandes exitos|greatest hits)\b/i.test(info.title) || /^(ATIPIK|Alex Parker)$/i.test(info.author_name)) throw 0;
   [s.title, s.artist] = named(info.title, info.author_name); s.album = ''; s.genre = ''; s.year = 0;
+  if (!s.artist || !s.title || flat(s.artist) === flat(s.title)) throw 0; // no se sabe qué es banda y qué es tema
   p.cueVideoById({ videoId:s.vid });
   for (let i = 0; i < 40 && !(ytState === 5 && p.getDuration() > 0) && !ytErr; i++) await wait(150);
   s.dur = p.getDuration() || 0;
