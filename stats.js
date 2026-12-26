@@ -1,6 +1,6 @@
 // Estadísticas con Google Analytics. Cuenta visitas y partidas; nunca manda nombres, apuntes, respuestas ni el código de la sala.
-// Vacío: no carga ni mide nada.
-const GA_ID = window.TEST_GA || '';
+// ID de medición de Otra ronda (es público; vacío: no mide nada).
+const GA_ID = window.TEST_GA || 'G-Y2K126KREV';
 (() => {
   const q = new URLSearchParams(location.search);
   try {
