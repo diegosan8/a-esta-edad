@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+// La dirección anterior lleva a la nueva.
+if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda.vercel.app/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash);
+</script>
+<title>Anotador de truco | Otra ronda</title>
+<meta name="description" content="Anotador de truco a 15 o 30, con fosforitos, malas y buenas.">
+<meta name="theme-color" content="#b8321f">
+<style>
+:root{color-scheme:light;--bg:#b8321f;--ink:#fff3dc;--dark:#3a0d08}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:auto;padding:16px 12px 40px}
+h1{font-size:clamp(34px,10vw,52px);line-height:1.02;letter-spacing:-.03em;font-weight:900;margin:8px 0 12px}
+h2{font-size:20px;margin:24px 0 10px}
+p{margin:0 0 14px}a{color:inherit}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;min-height:48px;padding:8px 14px;background:var(--dark);color:#fff;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+.soft{background:#fff;color:var(--dark)}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1 1 120px}
+input[type=text]{font:inherit;font-size:18px;width:100%;min-height:50px;border:3px solid var(--dark);border-radius:14px;padding:8px 14px;background:#fff;color:var(--dark)}
+dialog{border:0;border-radius:22px;padding:22px;width:min(92vw,360px);color:var(--dark)}dialog::backdrop{background:rgb(15 8 25/.72)}
+dialog h2{margin:0 0 12px;font-size:26px;line-height:1.1;overflow-wrap:anywhere}
+.top{display:flex;gap:8px;align-items:center;margin-bottom:10px}.top b{flex:1;font-size:18px}
+.top button{padding:8px 12px}
+#board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:#fff3dc;color:var(--dark);border-radius:22px;padding:10px;display:flex;flex-direction:column}
+.team input{border:0;background:none;text-align:center;font-weight:900;font-size:21px;padding:4px;min-height:44px;border-radius:10px}
+.pts{all:unset;box-sizing:border-box;cursor:pointer;display:block;text-align:center;border-radius:16px;touch-action:manipulation;user-select:none;-webkit-user-select:none;padding-bottom:6px}
+.pts:active{background:#f4dfb8}.pts:focus-visible{outline:3px solid var(--dark)}
+.num{display:block;font-size:64px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
+.zone{display:block;font-weight:700;font-size:15px;min-height:22px}
+.sticks{display:grid;justify-items:center;gap:4px;margin-top:6px}
+.sticks svg{width:58px;height:58px;display:block}
+.cut{width:88%;border-top:3px dashed #b8321f}
+.adds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.adds button{padding:6px 0;font-size:18px}
+.adds .less{grid-column:1/-1;background:#ecd6ac;color:var(--dark)}
+.falta{width:100%;margin-top:6px;background:#b8321f;font-size:15px}
+#games{text-align:center;font-weight:700;margin:14px 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><b>Truco</b><button class="soft" id="undo">Deshacer</button><button class="soft" id="menu">Partida</button></div>
+  <div id="board"></div>
+  <p id="games" role="status"></p>
+  <p style="text-align:center"><a href="./">Ver los otros juegos</a></p>
+</main>
+<dialog id="win"><h2 id="winText"></h2><p id="winSub"></p><div class="row"><button class="soft" id="back" style="background:#ecd6ac">Deshacer</button><button id="again">Revancha</button></div></dialog>
+<dialog id="opts"><h2>Partida</h2><p>Tocá el puntaje para sumar 1. "Falta" suma lo que le falta para ganar al que va arriba.</p><p style="font-weight:700;margin-bottom:8px">Empezar de cero:</p><div class="row"><button data-to="15">A 15</button><button data-to="30">A 30</button></div><div class="row" style="margin-top:10px"><button class="soft" id="zero" style="background:#ecd6ac">Borrar partidos ganados</button><button class="soft" id="close" style="background:#ecd6ac">Cerrar</button></div></dialog>
+<script>
+const $ = id => document.getElementById(id);
+let s = { to:30, names:['Nosotros', 'Ellos'], pts:[0, 0], games:[0, 0], past:[] };
+try { s = { ...s, ...JSON.parse(localStorage.getItem('truco') || '{}') }; } catch {}
+const save = () => { try { localStorage.setItem('truco', JSON.stringify(s)); } catch {} };
+// Un cuadrado de fósforos y la diagonal: 5 tantos.
+const LINES = [[8, 52, 8, 10], [10, 8, 52, 8], [52, 10, 52, 52], [50, 52, 10, 52], [14, 46, 46, 14]];
+const stick = ([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#c98d3f" stroke-width="5" stroke-linecap="round"/><circle cx="${c}" cy="${d}" r="4.6" fill="#b8321f"/>`;
+const group = n => `<svg viewBox="0 0 60 60" aria-hidden="true">${LINES.slice(0, n).map(stick).join('')}</svg>`;
+function sticks(p){
+  let h = ''; const half = s.to === 30 ? 3 : 99;
+  for (let g = 0; g < s.to / 5; g++) h += (g === half ? '<span class="cut"></span>' : '') + group(Math.max(0, Math.min(5, p - g * 5)));
+  return h;
+}
+const over = () => s.pts.findIndex(p => p >= s.to);
+const falta = () => s.to - Math.max(...s.pts);
+$('board').innerHTML = [0, 1].map(i => `<section class="team"><input type="text" maxlength="14" aria-label="Nombre del equipo ${i + 1}"><button class="pts"><span class="num"></span><span class="zone"></span><span class="sticks"></span></button><div class="adds">${[1, 2, 3, 4].map(n => `<button data-n="${n}">+${n}</button>`).join('')}<button class="less" data-n="-1">Restar 1</button></div><button class="falta"></button></section>`).join('');
+const teams = [...document.querySelectorAll('.team')];
+teams.forEach((t, i) => {
+  const name = t.querySelector('input');
+  name.value = s.names[i];
+  name.oninput = () => { s.names[i] = name.value.trim() || ['Nosotros', 'Ellos'][i]; save(); draw(); };
+  name.onblur = () => { name.value = s.names[i]; };
+  t.querySelector('.pts').onclick = () => add(i, 1);
+  for (const b of t.querySelectorAll('[data-n]')) b.onclick = () => add(i, Number(b.dataset.n));
+  t.querySelector('.falta').onclick = () => add(i, falta());
+});
+function add(i, n){
+  if (over() >= 0) return finish();
+  const p = Math.max(0, Math.min(s.to, s.pts[i] + n)); if (p === s.pts[i]) return;
+  s.past.push([...s.pts]); s.past = s.past.slice(-60); s.pts[i] = p;
+  navigator.vibrate?.(15); awake(); save(); draw(); if (over() >= 0) finish();
+}
+function undo(){ if (!s.past.length) return; s.pts = s.past.pop(); save(); draw(); }
+function finish(){
+  const w = over(); $('winText').textContent = '¡Partido para ' + s.names[w] + '!';
+  $('winSub').textContent = s.pts[w] + ' a ' + s.pts[1 - w] + (s.to === 30 && s.pts[1 - w] < 15 ? '. Y lo dejó durmiendo afuera.' : '.');
+  if (!$('win').open) $('win').showModal();
+}
+function start(to){ s.to = to; s.pts = [0, 0]; s.past = []; save(); draw(); }
+function draw(){
+  teams.forEach((t, i) => {
+    const p = s.pts[i], buenas = s.to === 30 && p > 15;
+    t.querySelector('.num').textContent = p;
+    t.querySelector('.zone').textContent = s.to === 30 ? (buenas ? (p - 15) + ' buenas' : p + ' malas') : 'de 15';
+    t.querySelector('.sticks').innerHTML = sticks(p);
+    t.querySelector('.pts').setAttribute('aria-label', s.names[i] + ': ' + p + '. Tocar para sumar 1');
+    t.querySelector('.falta').textContent = 'Falta envido +' + falta();
+  });
+  $('undo').disabled = !s.past.length;
+  $('games').textContent = s.games[0] + s.games[1] ? 'Partidos: ' + s.names[0] + ' ' + s.games[0] + ', ' + s.names[1] + ' ' + s.games[1] : '';
+}
+let lock; async function awake(){ try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch {} }
+$('undo').onclick = undo;
+$('back').onclick = () => { $('win').close(); undo(); };
+$('again').onclick = () => { s.games[over()]++; $('win').close(); start(s.to); };
+$('win').oncancel = e => e.preventDefault();
+$('menu').onclick = () => $('opts').showModal();
+$('close').onclick = () => $('opts').close();
+$('zero').onclick = () => { s.games = [0, 0]; save(); draw(); $('opts').close(); };
+for (const b of document.querySelectorAll('[data-to]')) b.onclick = () => { $('opts').close(); start(Number(b.dataset.to)); };
+draw(); if (over() >= 0) finish();
+</script>
+</body>
+</html>

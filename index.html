@@ -8,7 +8,7 @@
 if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda.vercel.app/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash);
 </script>
 <title>Otra ronda</title>
-<meta name="description" content="Juegos para jugar con amigos: adiviná tu edad, tu plata o qué canción suena.">
+<meta name="description" content="Juegos para jugar con amigos: adiviná tu edad, tu plata o qué canción suena. Con anotador de truco y generala.">
 <meta property="og:title" content="Otra ronda">
 <meta property="og:description" content="Juegos para jugar con amigos. Gratis y sin registrarse.">
 <meta name="theme-color" content="#241038">
@@ -39,6 +39,8 @@ a b{align-self:flex-start;border-radius:12px;padding:8px 14px;font-size:15px}
 .c.up{background:#fff;color:#e0185f;transform:rotate(6deg)}
 .bill{width:118px;height:62px;border-radius:10px;background:#08301f;color:#63e2a4;display:grid;place-items:center;font-size:26px;font-weight:900;outline:2px solid #63e2a4;outline-offset:-7px}
 .bill+.bill{margin-left:-62px;transform:rotate(-9deg) translateY(-6px);background:#fff;color:#0a6b45;outline-color:#0a6b45}
+.sub{font-size:26px;margin:36px 0 14px}.small{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.small a{min-height:0}.small svg{width:132px;height:60px;margin-bottom:16px}.small p{margin:0}
+.truco{background:#b8321f;color:#fff3dc}.gen{background:#b9a0ff;color:#1f1147}
 .art i{width:11px;border-radius:6px;background:#0d1f4a}
 </style>
 </head>
@@ -53,6 +55,11 @@ a b{align-self:flex-start;border-radius:12px;padding:8px 14px;font-size:15px}
     <a class="edad" href="sala.html?juego=edad"><div class="art" aria-hidden="true"><span class="c">?</span><span class="c">?</span><span class="c up">73</span></div><h2>¿Qué edad tengo?</h2><p>Todos ven tu edad menos vos. Preguntá qué podés hacer y adivinala.</p><b>Cada uno con su celular</b></a>
     <a class="plata" href="sala.html?juego=plata"><div class="art" aria-hidden="true"><span class="bill">US$</span><span class="bill">$</span></div><h2>¿Cuánta plata tengo?</h2><p>¿Te alcanza para un alfajor o para una isla? Gana el que más se acerca.</p><b>Cada uno con su celular</b></a>
     <a class="tema" href="cancion.html"><div class="art" aria-hidden="true"><i style="height:28px"></i><i style="height:60px"></i><i style="height:92px"></i><i style="height:46px"></i><i style="height:76px"></i><i style="height:34px"></i><i style="height:64px"></i><i style="height:20px"></i></div><h2>¿Qué canción es?</h2><p>Un segundo de música y 90 para sacarla. Si no la sabés, te la roban.</p><b>Un solo celular, el del DJ</b></a>
+  </nav>
+  <h2 class="sub">Para anotar</h2>
+  <nav class="small" aria-label="Anotadores">
+    <a class="truco" href="truco.html"><svg viewBox="0 0 132 60" aria-hidden="true"><g stroke="#f0b45c" stroke-width="5" stroke-linecap="round"><path d="M8 52V10M10 8H52M52 10V52M50 52H10M14 46 46 14M80 52V10M82 8H124"/></g><g fill="#fff3dc"><circle cx="8" cy="10" r="5"/><circle cx="52" cy="8" r="5"/><circle cx="52" cy="52" r="5"/><circle cx="10" cy="52" r="5"/><circle cx="46" cy="14" r="5"/><circle cx="80" cy="10" r="5"/><circle cx="124" cy="8" r="5"/></g></svg><h2>Truco</h2><p>A 15 o a 30, con fosforitos, malas y buenas.</p></a>
+    <a class="gen" href="generala.html"><svg viewBox="0 0 132 60" aria-hidden="true"><g fill="#fff"><rect x="4" y="6" width="50" height="50" rx="11"/><rect x="70" y="4" width="50" height="50" rx="11" transform="rotate(9 95 29)"/></g><g fill="#1f1147"><circle cx="17" cy="19" r="5"/><circle cx="41" cy="19" r="5"/><circle cx="29" cy="31" r="5"/><circle cx="17" cy="43" r="5"/><circle cx="41" cy="43" r="5"/><circle cx="84" cy="15" r="5"/><circle cx="96" cy="29" r="5"/><circle cx="107" cy="43" r="5"/></g></svg><h2>Generala</h2><p>La planilla completa, con servidas y tachados.</p></a>
   </nav>
 </main>
 </body>
