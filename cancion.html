@@ -256,7 +256,7 @@ function named(title, channel){
   if (/ - Topic$/.test(channel)) return [clean(title), channel.replace(/ - Topic$/, '')];
   const quoted = title.match(/^([^"“]{2,}?)\s*[-–:]?\s*["“]([^"”]+)["”]/);
   if (quoted) return [quoted[2].trim(), quoted[1].trim()];
-  const t = title.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/["“”❌]/g, '').replace(/\s+(ft|feat)\b\.?.*$/i, ' ').replace(/\b(video ?clip|video|audio|lyrics?|letra)\b.*$/i, ' ').replace(/[│.]+\s*$/, '').replace(/\b(hd|hq|4k|1080p?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const t = title.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/["“”❌]/g, '').replace(/\s+(ft|feat)\b\.?.*?(?=\s[-–—|]\s|$)/gi, ' ').replace(/\b(video ?clip|video|audio|lyrics?|letra)\b.*$/i, ' ').replace(/[│.]+\s*$/, '').replace(/\b(hd|hq|4k|1080p?)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   let [a, ...b] = t.split(/\s+[-–—|:]\s*|\s*[|]\s*|:\s+/).map(x => x.replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
   if (!b.length) return [a || title, /VEVO$/.test(channel) && flat(a) !== flat(channel) ? channel.replace(/VEVO$/, '').replace(/([a-z])([A-Z])/g, '$1 $2') : '']; // sin banda segura
   if (flat(b[0]) && flat(channel).includes(flat(b[0])) && !flat(channel).includes(flat(a))) [a, b[0]] = [b[0], a];
@@ -265,8 +265,9 @@ function named(title, channel){
 async function cue(s){
   const p = await player(); ytErr = 0; ytState = -1; clearInterval(poll);
   const info = await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + s.vid))).json();
-  if (/\b(mix|enganchad\w*|megamix|mega|compilad\w*|full album|disco completo|grandes exitos|greatest hits)\b/i.test(info.title) || /^(ATIPIK|Alex Parker)$/i.test(info.author_name)) throw 0;
+  if (/\b(mix|enganchad\w*|megamix|mega|compilad\w*|full album|disco completo|grandes exitos|greatest hits)\b/i.test(info.title)) throw 0;
   [s.title, s.artist] = named(info.title, info.author_name); s.album = ''; s.genre = ''; s.year = 0;
+  if (save.cat !== 'link' && /^(atipik|alexparker|inna|wrs|antonia|mira|glitterdream)/.test(flat(s.artist))) throw 0; // colados en las listas
   if (!s.artist || !s.title || flat(s.artist) === flat(s.title)) throw 0; // no se sabe qué es banda y qué es tema
   p.cueVideoById({ videoId:s.vid });
   for (let i = 0; i < 40 && !(ytState === 5 && p.getDuration() > 0) && !ytErr; i++) await wait(150);
