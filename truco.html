@@ -54,6 +54,7 @@ dialog h2{margin:0 0 12px;font-size:26px;line-height:1.1;overflow-wrap:anywhere}
 </main>
 <dialog id="win"><h2 id="winText"></h2><p id="winSub"></p><div class="row"><button class="soft" id="back" style="background:#ecd6ac">Deshacer</button><button id="again">Revancha</button></div></dialog>
 <dialog id="opts"><h2>Partida</h2><p>Tocá el puntaje para sumar 1. "Falta" suma lo que le falta para ganar al que va arriba.</p><p style="font-weight:700;margin-bottom:8px">Empezar de cero:</p><div class="row"><button data-to="15">A 15</button><button data-to="30">A 30</button></div><div class="row" style="margin-top:10px"><button class="soft" id="zero" style="background:#ecd6ac">Borrar partidos ganados</button><button class="soft" id="close" style="background:#ecd6ac">Cerrar</button></div></dialog>
+<script src="stats.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 let s = { to:30, names:['Nosotros', 'Ellos'], pts:[0, 0], games:[0, 0], past:[] };
@@ -84,6 +85,7 @@ teams.forEach((t, i) => {
 function add(i, n){
   if (over() >= 0) return finish();
   const p = Math.max(0, Math.min(s.to, s.pts[i] + n)); if (p === s.pts[i]) return;
+  if (!s.past.length && !s.pts[0] && !s.pts[1]) medir('partida', { juego:'truco' });
   s.past.push([...s.pts]); s.past = s.past.slice(-60); s.pts[i] = p;
   navigator.vibrate?.(15); awake(); save(); draw(); if (over() >= 0) finish();
 }
@@ -109,7 +111,7 @@ function draw(){
 let lock; async function awake(){ try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch {} }
 $('undo').onclick = undo;
 $('back').onclick = () => { $('win').close(); undo(); };
-$('again').onclick = () => { s.games[over()]++; $('win').close(); start(s.to); };
+$('again').onclick = () => { medir('partida_terminada', { juego:'truco' }); s.games[over()]++; $('win').close(); start(s.to); };
 $('win').oncancel = e => e.preventDefault();
 $('menu').onclick = () => $('opts').showModal();
 $('close').onclick = () => $('opts').close();

@@ -140,6 +140,7 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
 <dialog id="results"><p id="resQ" style="font-size:20px;font-weight:700;margin-bottom:4px"></p><ol id="score"></ol><div class="row"><button id="resOk">Entendido</button></div></dialog>
 <dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
 
+<script src="stats.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
 <script>
 // Sin servidor propio: los mensajes van cifrados (la clave sale del link) por dos relays MQTT públicos a la vez.
@@ -493,7 +494,7 @@ $('form').onsubmit = async e => {
     players[me.id] = { v:1, name, out:false };
     if (creator || admin.v && (!admin.id || players[admin.id]?.out)) admin = { id:me.id, v:admin.v + 1 };
     store.set('sala-' + code, me); store.set('nombre', name);
-    save(); send(); screen(); scrollTo(0, 0);
+    save(); send(); screen(); scrollTo(0, 0); medir(creator ? 'sala_creada' : 'sala_entrada', { juego:cfg.m });
   } catch { $('err').textContent = 'No se pudo conectar. Revisá internet y recargá la página.'; $('err').hidden = false; }
   finally { $('go').disabled = false; }
 };
@@ -553,6 +554,7 @@ $('endYes').onclick = () => {
   const g = endPick.get(), was = cfg.m; if (!g) return;
   if (['m', 'min', 'max', 'cur'].some(k => g[k] !== cfg[k])){ cfg = { ...g, v:cfg.v + 1 }; paintMode(); }
   wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
+  medir('ronda', { juego:was, jugadores:live().length });
   if (clock.end > Date.now()) setClock(clock.k + 1, 0);
   save(); setRound(round + 1, cfg.m !== was); send();
 };
@@ -568,6 +570,7 @@ $('more').onclick = idea;
 const copy = async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copiado'); } catch { toast(location.href); } };
 $('copy').onclick = copy;
 $('share').onclick = () => {
+  medir('invitar', { juego:cfg.m });
   const text = M().title + ' Entrá a la sala, todos van a ver ' + M().yours + ' menos vos:\n' + location.href;
   const a = document.createElement('a');
   a.href = 'https://wa.me/?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener'; a.click();

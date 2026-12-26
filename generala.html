@@ -70,6 +70,7 @@ tfoot th,tfoot td{height:50px;font-size:21px;font-weight:900;border:0}tfoot th{f
 <dialog id="cell"><h2 id="cellQ"></h2><div id="vals"></div><div class="row"><button class="soft" id="clear" style="background:#ece4ff">Borrar</button><button class="soft" id="cancel" style="background:#ece4ff">Cancelar</button></div></dialog>
 <dialog id="end"><h2 id="endQ"></h2><ul id="final"></ul><div class="row"><button class="soft" id="look" style="background:#ece4ff">Corregir</button><button id="again">Jugar otra</button></div></dialog>
 <dialog id="opts"><h2>Partida</h2><div class="row"><button id="restart">Empezar de cero</button><button id="people">Cambiar jugadores</button></div><p style="margin:14px 0 0"></p><button class="soft" id="close" style="background:#ece4ff;width:100%">Cerrar</button></dialog>
+<script src="stats.js"></script>
 <script>
 const $ = id => document.getElementById(id), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 // valor normal y servida (null: no se suma distinto)
@@ -119,7 +120,8 @@ function ask(n, r){
 }
 const keep = () => { s.past.push(JSON.stringify([s.sheet, s.served])); s.past = s.past.slice(-40); };
 function put(v, win){
-  const [n, r] = at; keep();
+  const [n, r] = at; if (!s.players.some(count)) medir('partida', { juego:'generala', jugadores:s.players.length });
+  keep();
   const c = { ...of(n) }; if (v == null) delete c[r]; else c[r] = v;
   s.sheet = { ...s.sheet, [n]:c };
   if (win) s.served = n; else if (r === 'Generala' && s.served === n) s.served = '';
@@ -145,7 +147,7 @@ $('undo').onclick = () => { if (!s.past.length) return; [s.sheet, s.served] = JS
 $('clear').onclick = () => put(null);
 $('cancel').onclick = () => $('cell').close();
 $('look').onclick = () => $('end').close();
-$('again').onclick = () => { for (const n of leaders()) s.wins[n] = (s.wins[n] || 0) + 1; $('end').close(); fresh(); };
+$('again').onclick = () => { medir('partida_terminada', { juego:'generala', jugadores:s.players.length }); for (const n of leaders()) s.wins[n] = (s.wins[n] || 0) + 1; $('end').close(); fresh(); };
 $('menu').onclick = () => $('opts').showModal();
 $('close').onclick = () => $('opts').close();
 $('restart').onclick = () => { $('opts').close(); done() ? finish() : fresh(); };
