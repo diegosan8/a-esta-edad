@@ -8,7 +8,7 @@
 if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda.vercel.app/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash);
 </script>
 <title>Otra ronda</title>
-<meta name="description" content="Juegos para jugar con amigos: adiviná tu edad, tu plata o qué canción suena. Con anotador de truco y generala.">
+<meta name="description" content="Juegos para jugar con amigos: adiviná quién sos, tu edad, tu plata o qué canción suena. Con anotador de truco y generala.">
 <meta property="og:title" content="Otra ronda">
 <meta property="og:description" content="Juegos para jugar con amigos. Gratis y sin registrarse.">
 <meta name="theme-color" content="#241038">
@@ -25,7 +25,7 @@ header{position:relative;padding:56px 0 36px}
 header svg{position:absolute;right:-70px;top:-60px;width:min(78vw,420px);opacity:.9;pointer-events:none}
 h1{position:relative;font-size:clamp(68px,21vw,168px);line-height:.84;letter-spacing:-.055em;font-weight:900;margin:0 0 20px}
 header p{position:relative;font-size:19px;max-width:30ch;margin:0}
-nav{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+nav{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
 a{display:flex;flex-direction:column;border-radius:28px;padding:20px;text-decoration:none;min-height:260px;touch-action:manipulation}
 a:active{transform:scale(.99)}a:focus-visible{outline:4px solid var(--cream);outline-offset:4px}
 h2{font-size:32px;line-height:1.02;letter-spacing:-.03em;font-weight:900;margin:auto 0 6px;text-wrap:balance}
@@ -33,6 +33,7 @@ a p{margin:0 0 14px}
 a b{align-self:flex-start;border-radius:12px;padding:8px 14px;font-size:15px}
 .edad{background:#ffd23f;color:#23103d}.edad b{background:#23103d;color:#fff}
 .plata{background:#63e2a4;color:#08301f}.plata b{background:#08301f;color:#fff}
+.quien{background:#ff9db5;color:#470d2a}.quien b{background:#470d2a;color:#fff}
 .tema{background:#7cc4ff;color:#0d1f4a}.tema b{background:#0d1f4a;color:#fff}
 .art{height:96px;display:flex;align-items:center;gap:10px;margin-bottom:18px}
 .c{width:68px;height:88px;border-radius:14px;border:4px solid #fff;background:repeating-linear-gradient(45deg,#23103d 0 7px,#35205a 7px 14px);color:#ffd23f;display:grid;place-items:center;font-size:32px;font-weight:900}
@@ -54,7 +55,8 @@ a b{align-self:flex-start;border-radius:12px;padding:8px 14px;font-size:15px}
   <nav aria-label="Juegos">
     <a class="edad" href="sala.html?juego=edad"><div class="art" aria-hidden="true"><span class="c">?</span><span class="c">?</span><span class="c up">73</span></div><h2>¿Qué edad tengo?</h2><p>Todos ven tu edad menos vos. Preguntá qué podés hacer y adivinala.</p><b>Cada uno con su celular</b></a>
     <a class="plata" href="sala.html?juego=plata"><div class="art" aria-hidden="true"><span class="bill">US$</span><span class="bill">$</span></div><h2>¿Cuánta plata tengo?</h2><p>¿Te alcanza para un alfajor o para una isla? Gana el que más se acerca.</p><b>Cada uno con su celular</b></a>
-    <a class="tema" href="cancion.html"><div class="art" aria-hidden="true"><i style="height:28px"></i><i style="height:60px"></i><i style="height:92px"></i><i style="height:46px"></i><i style="height:76px"></i><i style="height:34px"></i><i style="height:64px"></i><i style="height:20px"></i></div><h2>¿Qué canción es?</h2><p>Un segundo de música y 90 para sacarla. Si no la sabés, te la roban.</p><b>Un solo celular, el del DJ</b></a>
+    <a class="quien" href="sala.html?juego=quien"><div class="art" aria-hidden="true"><svg viewBox="0 0 92 96" width="92" height="96"><circle cx="46" cy="52" r="42" fill="#470d2a"/><g fill="#ff9db5"><circle cx="32" cy="58" r="5"/><circle cx="60" cy="58" r="5"/></g><path d="M34 74q12 9 24 0" stroke="#ff9db5" stroke-width="5" stroke-linecap="round" fill="none"/><g transform="rotate(-5 46 26)"><rect x="12" y="8" width="68" height="34" rx="6" fill="#fff"/><text x="46" y="35" text-anchor="middle" font-size="29" font-weight="900" font-family="system-ui,sans-serif" fill="#a3123f">?</text></g></svg></div><h2>¿Quién soy?</h2><p>Todos ven tu personaje menos vos. Preguntá por sí o por no y adivinalo.</p><b>Cada uno con su celular</b></a>
+    <a class="tema" href="cancion.html"><div class="art" aria-hidden="true"><i style="height:28px"></i><i style="height:60px"></i><i style="height:92px"></i><i style="height:46px"></i><i style="height:76px"></i><i style="height:34px"></i><i style="height:64px"></i><i style="height:20px"></i></div><h2>¿Qué canción es?</h2><p>Un segundo de música y el reloj en contra. Si no la sabés, te la roban.</p><b>Un solo celular, el del DJ</b></a>
   </nav>
   <h2 class="sub">Para anotar</h2>
   <nav class="small" aria-label="Anotadores">

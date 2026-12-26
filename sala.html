@@ -8,13 +8,14 @@
 if (/\.github\.io$/.test(location.hostname)) location.replace('https://otraronda.vercel.app/' + location.pathname.split('/').slice(2).join('/') + location.search + location.hash);
 </script>
 <title>Otra ronda</title>
-<meta name="description" content="Todos ven tu edad o tu plata, menos vos. Preguntá y adiviná.">
+<meta name="description" content="Todos ven tu edad, tu plata o tu personaje, menos vos. Preguntá y adiviná.">
 <meta name="theme-color" content="#ffd23f">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ff2e74'/><text x='16' y='24' font-size='22' font-weight='900' text-anchor='middle' fill='white' font-family='sans-serif'>?</text></svg>">
 <style>
 :root{color-scheme:light;--bg:#ffd23f;--ink:#23103d;--pink:#e0185f;--card:#fff;--stripe:#35205a;--low:#d3124f}
 :root[data-mode=plata]{--bg:#63e2a4;--ink:#08301f;--pink:#0a6b45;--stripe:#11513a}
+:root[data-mode=quien]{--bg:#ff9db5;--ink:#470d2a;--pink:#a3123f;--stripe:#681a40}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:640px;margin:auto;padding:24px 16px 48px}
@@ -58,7 +59,7 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 #clock{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;background:#fff;border-radius:20px;padding:10px 14px;margin:0 0 14px;box-shadow:0 4px 0 var(--ink)}
 #secs{flex:1;font-size:52px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}
 #clock.low{background:var(--low);color:#fff}
-#start{width:100%;margin:0 0 14px}
+#start{flex:1;min-height:52px}
 #notes{display:block;width:100%;min-height:104px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 4px}
 #pick .guess{padding:0 0 10px}#pick .guess>div{display:flex;align-items:center;gap:10px}#pick .guess label{flex:1}
 #pick .guess input.said{width:150px;height:auto;min-height:46px;font-size:17px;padding:6px 10px;flex:none;border:3px solid var(--ink)}
@@ -70,17 +71,23 @@ details p{margin:8px 0 0}summary{font-weight:700;cursor:pointer;min-height:44px;
 .card b.long{font-size:23px;line-height:1.15;padding:6px}
 #range{font-size:14px}
 .modes{border:0;padding:0;margin:0 0 14px}.modes legend{font-weight:700;padding:0;margin-bottom:6px}
-.modes .opt{display:flex;gap:10px}
+.modes .opt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:16px}
 .modes .opt label{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:8px;border-radius:14px;border:3px solid transparent;cursor:pointer;line-height:1.2}
-.modes .opt label:has([value=edad]){background:#ffd23f;color:#23103d}.modes .opt label:has([value=plata]){background:#63e2a4;color:#08301f}
+.modes .opt label:has([value=edad]){background:#ffd23f;color:#23103d}.modes .opt label:has([value=plata]){background:#63e2a4;color:#08301f}.modes .opt label:has([value=quien]){background:#ff9db5;color:#470d2a}
 #home .modes .opt label{background:#fff}
 .modes .opt label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 3px #fff}
 #home .modes .opt label:has(:checked){background:var(--ink);color:#fff;box-shadow:none}
 .modes .opt label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
 .modes [type=radio]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
-.modes .money{margin-top:12px}.modes select{width:100%;min-height:50px;font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:8px 12px;margin:6px 0 12px}
+.modes .money,.modes .chars{margin-top:12px}
+.modes .chars>p{margin:0 0 8px}.modes .cats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.modes .cats label{display:inline-flex;align-items:center;min-height:46px;padding:8px 14px;border-radius:14px;background:#fff;color:var(--ink);border:3px solid var(--ink);font-size:16px;line-height:1.2;cursor:pointer}
+.modes .cats label:has(:checked){background:var(--ink);color:#fff}.modes .cats label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:3px}
+.modes .cats input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;margin:0;padding:0}
+.modes textarea{display:block;width:100%;min-height:120px;resize:vertical;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);font:inherit;padding:10px 14px;margin:6px 0 8px}
+#turnBox{display:flex;gap:10px;align-items:end;margin:0 0 14px}#turnBox label{flex:none;font-size:15px;line-height:1.2}#per{display:block;width:104px;margin:6px 0 0;padding:8px 12px;text-align:center;font-weight:700}.modes select{width:100%;min-height:50px;font:inherit;font-size:17px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink);padding:8px 12px;margin:6px 0 12px}
 .modes .two{display:flex;gap:10px}.modes .two label{flex:1}.modes .two input{font-size:17px;padding:8px 12px}
-.modes .bad{color:#a00036;font-weight:700;margin:0}
+.modes .bad{color:#7d0028;font-weight:700;margin:0}
 #idea{font-size:21px;font-weight:700;line-height:1.3;min-height:2.6em}
 #net{font-size:14px;margin:0 0 10px}
 #err{color:#a00036;font-weight:700}
@@ -108,14 +115,14 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
   <section id="room" hidden>
     <p id="net" role="status">Conectando…</p>
     <div id="clock" hidden><span id="secs" role="timer"></span><button id="stop" hidden>Detener</button></div>
-    <button class="soft" id="start" hidden>Iniciar turno de 30 segundos</button>
+    <div id="turnBox" hidden><label for="per">Segundos<input id="per" inputmode="numeric" autocomplete="off" maxlength="3"></label><button class="soft" id="start" hidden>Iniciar turno</button></div>
     <p id="mute" hidden>Tocá la pantalla para activar el sonido del reloj.</p>
     <div id="me">
       <div id="hello"></div>
       <div id="range"></div>
       <div id="age">?</div>
       <div id="tip">Preguntales a los demás: ¿a mi edad puedo…?</div>
-      <div class="row"><button class="soft" id="reveal">Ver mi edad</button><button class="soft" id="next">Nueva ronda</button><button class="soft" id="swap">Cambiar de modo</button></div>
+      <div class="row"><button class="soft" id="reveal">Ver mi edad</button><button class="soft" id="recast" hidden>Cambiar mi personaje</button><button class="soft" id="next">Nueva ronda</button><button class="soft" id="swap">Cambiar de modo</button></div>
     </div>
     <label for="notes">Mis apuntes</label>
     <textarea id="notes" rows="3" maxlength="2000" placeholder="Ej.: puedo votar, no puedo jubilarme" aria-describedby="priv"></textarea>
@@ -141,6 +148,7 @@ dialog::backdrop{background:rgb(20 12 35/.75)}
 <dialog id="note"><p id="noteText" style="font-size:20px;font-weight:700"></p><div class="row"><button id="ok">Entendido</button></div></dialog>
 
 <script src="stats.js"></script>
+<script src="personajes.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
 <script>
 // Sin servidor propio: los mensajes van cifrados (la clave sale del link) por dos relays MQTT públicos a la vez.
@@ -174,17 +182,30 @@ const IDEAS_PLATA = [
   'dejar propina sin mirar','pagar la cuenta de toda la mesa','tomar taxi todos los días','comprar ropa sin mirar el precio','comer afuera todas las noches','mandar a mis hijos a un colegio privado','prestarle plata a un amigo','pagar un velero por el día','comprarme un reloj de lujo','viajar en primera clase',
   'ir a un Mundial con entradas y hotel','comprar una consola','tener dos casas','hacerme una cirugía estética','contratar un chef','comprar un caballo de carrera','pagar una ronda para todo el bar','comprar un cuadro famoso','ir a una cena de cinco pasos','comprar un kiosco'
 ];
+const IDEAS_QUIEN = [
+  '¿Existo de verdad?', '¿Estoy vivo?', '¿Soy mujer?', '¿Soy de Argentina?', '¿Soy una persona?', '¿Soy famoso en todo el mundo?', '¿Tengo más de 50 años?', '¿Me conoce mi abuela?', '¿Me conocen los chicos?', '¿Tengo barba o bigote?',
+  '¿Uso anteojos?', '¿Tengo pelo?', '¿Salgo en la tele?', '¿Canto?', '¿Hago deporte?', '¿Actué en una película?', '¿Soy un dibujo?', '¿Tengo superpoderes?', '¿Viví hace más de cien años?', '¿Gané algún premio importante?',
+  '¿Tengo mucha plata?', '¿Fui presidente?', '¿Escribí un libro?', '¿Hablo castellano?', '¿Nací en América?', '¿Nací en Europa?', '¿Uso uniforme?', '¿Me dicen por un apodo?', '¿Tengo una canción sobre mí?', '¿Hay una estatua mía?',
+  '¿Me tatuaría alguien?', '¿Caigo bien?', '¿Soy polémico?', '¿Vendrías conmigo a comer un asado?', '¿Soy más alto que vos?', '¿Tengo hijos famosos?', '¿Estuve en un escándalo?', '¿Hay alguien en esta mesa que se me parezca?', '¿Soy el malo de la historia?', '¿Hice reír a mucha gente?',
+  '¿Trabajo con la pelota?', '¿Jugué un Mundial?', '¿Toco un instrumento?', '¿Uso traje?', '¿Me disfrazarían para un cumpleaños?', '¿Tengo cola o plumas?', '¿Vivo en el agua?', '¿Aparezco en un billete o en una moneda?', '¿Tengo una calle con mi nombre?', '¿Alguno de ustedes me vio en persona?'
+];
 const COINS = {
   ARS:['Pesos argentinos', '$', 1000, 100000000], USD:['Dólares', 'US$', 1, 1000000], EUR:['Euros', '€', 1, 1000000], BRL:['Reales', 'R$', 5, 5000000],
   UYU:['Pesos uruguayos', '$U', 50, 40000000], CLP:['Pesos chilenos', 'CLP', 1000, 900000000], PYG:['Guaraníes', '₲', 5000, 5000000000], MXN:['Pesos mexicanos', 'MX$', 20, 20000000], GBP:['Libras', '£', 1, 1000000]
 };
 const MODES = {
   edad:{ name:'¿Qué edad tengo?', title:'¿A esta edad puedo…?', got:'una edad', mine:'mi edad', ask:'¿a mi edad puedo…?', pre:'¿A mi edad puedo ', yours:'tu edad', knows:'su edad', fresh:'Edades nuevas para todos.', note:'Ej.: puedo votar, no puedo jubilarme', color:'#ffd23f', ideas:IDEAS },
-  plata:{ name:'¿Cuánta plata tengo?', title:'¿Con esta plata puedo…?', got:'una cantidad de plata', mine:'mi plata', ask:'¿con mi plata puedo…?', pre:'¿Con mi plata puedo ', yours:'tu plata', knows:'cuánta plata tiene', fresh:'Plata nueva para todos.', note:'Ej.: puedo comprar una moto, no una casa', color:'#63e2a4', ideas:IDEAS_PLATA }
+  plata:{ name:'¿Cuánta plata tengo?', title:'¿Con esta plata puedo…?', got:'una cantidad de plata', mine:'mi plata', ask:'¿con mi plata puedo…?', pre:'¿Con mi plata puedo ', yours:'tu plata', knows:'cuánta plata tiene', fresh:'Plata nueva para todos.', note:'Ej.: puedo comprar una moto, no una casa', color:'#63e2a4', ideas:IDEAS_PLATA },
+  quien:{ name:'¿Quién soy?', title:'¿Quién soy?', got:'un personaje', mine:'mi personaje', ask:'¿soy…?', pre:'', yours:'tu personaje', knows:'quién es', fresh:'Personajes nuevos para todos.', note:'Ej.: estoy vivo, no soy cantante', color:'#ff9db5', ideas:IDEAS_QUIEN }
 };
 // Modo de la sala: lo fija el admin y vale para todos. Gana la versión (v) más alta.
-let cfg = { v:0, m:'edad', min:1000, max:100000000, cur:'ARS' };
-const MAX = 1e12, M = () => MODES[cfg.m];
+let cfg = { v:0, m:'edad', min:1000, max:100000000, cur:'ARS', cats:['futbol', 'cantantes', 'tele'], own:[] };
+const MAX = 1e12, OWN = 'propia', M = () => MODES[cfg.m];
+// Lista propia: un nombre por renglón o separados por coma, sin repetidos.
+const parse = t => { const seen = new Set(); return t.split(/[\n,;]+/).map(x => x.trim().replace(/\s+/g, ' ').slice(0, 40)).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 200); };
+const poolOf = g => [...new Set(g.cats.flatMap(k => k === OWN ? g.own : PERSONAJES[k].lista))];
+// Deja solo lo conocido de una configuración que llegó de otro celular.
+const clean = g => ({ v:g.v, m:g.m, min:g.min, max:g.max, cur:g.cur, cats:(Array.isArray(g.cats) ? g.cats : []).filter(k => k === OWN || Object.hasOwn(PERSONAJES, k)), own:parse((Array.isArray(g.own) ? g.own : []).filter(x => typeof x === 'string').slice(0, 200).join('\n')) });
 const okCfg = g => !!g && Number.isInteger(g.v) && !!MODES[g.m] && !!COINS[g.cur] && Number.isInteger(g.min) && Number.isInteger(g.max) && g.min >= 0 && g.max <= MAX && g.min < g.max;
 const dots = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 function money(n, cur){
@@ -192,31 +213,42 @@ function money(n, cur){
   for (const [u, one, many] of [[1e12, 'billón', 'billones'], [1e6, 'millón', 'millones']]) if (n >= u && n % (u / 100) === 0){ const q = n / u, [a, b] = String(q).split('.'); t = dots(a) + (b ? ',' + b : '') + ' ' + (q === 1 ? one : many); break; }
   return COINS[cur][1] + ' ' + t;
 }
-const rangeText = g => g.m === 'edad' ? 'Entre 1 y 105 años' : 'Entre ' + money(g.min, g.cur) + ' y ' + money(g.max, g.cur);
+const rangeText = g => g.m === 'quien' ? g.cats.map(k => k === OWN ? 'Lista propia' : PERSONAJES[k].nombre).join(' · ') : g.m === 'edad' ? 'Entre 1 y 105 años' : 'Entre ' + money(g.min, g.cur) + ' y ' + money(g.max, g.cur);
 
 // Selector de modo: se usa al crear la sala y al cambiar de ronda.
 function picker(box, onchange){
   const n = box.id;
-  box.innerHTML = '<legend></legend><div class="opt">' + Object.entries(MODES).map(([k, m]) => `<label><input type="radio" name="${n}" value="${k}">${m.name}</label>`).join('') + `</div><div class="money"><label for="${n}Cur">Moneda</label><select id="${n}Cur">${Object.entries(COINS).map(([k, c]) => `<option value="${k}">${c[0]} (${c[1]})</option>`).join('')}</select><div class="two"><label>Desde<input id="${n}Min" inputmode="numeric" autocomplete="off"></label><label>Hasta<input id="${n}Max" inputmode="numeric" autocomplete="off"></label></div><p class="bad" role="alert" hidden></p></div>`;
+  box.innerHTML = '<legend></legend><div class="opt">' + Object.entries(MODES).map(([k, m]) => `<label><input type="radio" name="${n}" value="${k}">${m.name}</label>`).join('') + `</div><div class="money"><label for="${n}Cur">Moneda</label><select id="${n}Cur">${Object.entries(COINS).map(([k, c]) => `<option value="${k}">${c[0]} (${c[1]})</option>`).join('')}</select><div class="two"><label>Desde<input id="${n}Min" inputmode="numeric" autocomplete="off"></label><label>Hasta<input id="${n}Max" inputmode="numeric" autocomplete="off"></label></div></div><div class="chars"><p>Elegí una o más categorías.</p><div class="cats">${[...Object.entries(PERSONAJES).map(([k, c]) => [k, c.nombre]), [OWN, 'Lista propia']].map(([k, t]) => `<label><input type="checkbox" value="${k}">${t}</label>`).join('')}</div><div class="own"><label for="${n}Own">Tus personajes, uno por renglón</label><textarea id="${n}Own" rows="4" placeholder="El tío Cacho&#10;La profe de matemática&#10;Messi"></textarea></div><p class="total" role="status"></p></div><p class="bad" role="alert" hidden></p>`;
   const cur = $(n + 'Cur'), lo = $(n + 'Min'), hi = $(n + 'Max'), bad = box.querySelector('.bad'), num = e => Number(e.value.replace(/\D/g, '')), mode = () => box.querySelector(':checked').value;
+  const own = $(n + 'Own'), cats = () => [...box.querySelectorAll('.cats :checked')].map(c => c.value), chars = () => ({ ...cfg, m:'quien', cats:cats(), own:cats().includes(OWN) ? parse(own.value) : [] });
   let last = 'ARS';
-  const sync = () => { box.querySelector('.money').hidden = mode() !== 'plata'; bad.hidden = true; onchange?.(mode()); };
+  const count = () => { const c = poolOf(chars()).length; bad.hidden = true; box.querySelector('.own').hidden = !cats().includes(OWN); box.querySelector('.total').textContent = c === 1 ? '1 personaje.' : c + ' personajes.'; };
+  const sync = () => { box.querySelector('.money').hidden = mode() !== 'plata'; box.querySelector('.chars').hidden = mode() !== 'quien'; count(); onchange?.(mode()); };
+  box.querySelector('.cats').onchange = () => { count(); if (cats().includes(OWN) && !own.value) own.focus(); };
+  own.oninput = () => { count(); store.set('mis-personajes', parse(own.value)); };
   for (const r of box.querySelectorAll('[type=radio]')) r.onchange = sync;
   for (const e of [lo, hi]) e.oninput = () => { e.value = e.value.replace(/\D/g, '') && dots(Math.min(num(e), MAX)); bad.hidden = true; };
   cur.onchange = () => { if (num(lo) === COINS[last][2] && num(hi) === COINS[last][3]){ lo.value = dots(COINS[cur.value][2]); hi.value = dots(COINS[cur.value][3]); } last = cur.value; bad.hidden = true; };
   return {
     legend(t){ box.querySelector('legend').textContent = t; },
-    set(g){ box.querySelector(`[value=${g.m}]`).checked = true; cur.value = last = g.cur; lo.value = dots(g.min); hi.value = dots(g.max); sync(); },
+    set(g){ box.querySelector(`[value=${g.m}]`).checked = true; cur.value = last = g.cur; lo.value = dots(g.min); hi.value = dots(g.max); for (const c of box.querySelectorAll('.cats input')) c.checked = g.cats.includes(c.value); own.value = (g.own.length ? g.own : store.get('mis-personajes') || []).join('\n'); sync(); },
     // Devuelve null y avisa si el rango no sirve.
     get(){
       if (mode() === 'edad') return { ...cfg, m:'edad' };
-      const g = { v:cfg.v, m:'plata', cur:cur.value, min:num(lo), max:num(hi) };
+      if (mode() === 'quien'){
+        const g = chars(), c = poolOf(g).length, need = Math.max(2, code ? live().length : 0);
+        if (c >= need) return g;
+        bad.textContent = !g.cats.length ? 'Elegí al menos una categoría.' : 'Faltan personajes: hay ' + c + ' y hacen falta ' + need + ' como mínimo.'; bad.hidden = false; bad.scrollIntoView({ block:'nearest' }); return null;
+      }
+      const g = { ...cfg, m:'plata', cur:cur.value, min:num(lo), max:num(hi) };
       if (okCfg(g) && hi.value && lo.value) return g;
       bad.textContent = '"Hasta" tiene que ser mayor que "Desde".'; bad.hidden = false; hi.focus(); return null;
     }
   };
 }
 let res = {}, dirty = false; // res: lo que dijo y lo que tenía cada uno, por ronda del modo plata
+// Personajes de cada ronda: { ronda: { jugador: [versión, nombre] } }. Viajan en el estado para que no se repitan.
+let casts = {};
 let code = '', topic = '', key, me = null, round = 1, players = {}, clients = [], shown = false, timer, pending, names = [], admin = { id:'', v:0 }, wins = {}, clock = { k:0, end:0 }, tick, peek = '', peekAt = 0, peekTimer;
 
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
@@ -256,10 +288,21 @@ function results(r){
   }));
   if (!$('results').open) $('results').showModal();
 }
-const valueText = id => cfg.m === 'edad' ? String(ageOf(id)) : money(moneyOf(id), cfg.cur);
+const charOf = (r, id) => casts[r]?.[id]?.[1];
+// Un personaje que no tenga nadie en la ronda y, mientras queden, que no haya salido en las últimas.
+function pickChar(r){
+  const pool = poolOf(cfg), now = new Set(Object.values(casts[r] || {}).map(e => e[1])), old = new Set(Object.values(casts).flatMap(c => Object.values(c).map(e => e[1])));
+  const a = pool.filter(x => !old.has(x)), b = a.length ? a : pool.filter(x => !now.has(x)), c = b.length ? b : pool;
+  return c[crypto.getRandomValues(new Uint32Array(1))[0] % c.length];
+}
+function deal(r, id){ const v = (casts[r]?.[id]?.[0] || 0) + 1, name = pickChar(r); (casts[r] ||= {})[id] = [v, name]; }
+// El admin reparte al empezar la ronda; quien llega después toma uno libre, ya con el estado de la sala.
+function ensure(){ if (!me || cfg.m !== 'quien' || !cfg.v || !poolOf(cfg).length || charOf(round, me.id)) return false; deal(round, me.id); return true; }
+const okCast = e => Array.isArray(e) && Number.isInteger(e[0]) && e[0] > 0 && typeof e[1] === 'string' && !!e[1];
+const valueText = id => cfg.m === 'quien' ? charOf(round, id) || '…' : cfg.m === 'edad' ? String(ageOf(id)) : money(moneyOf(id), cfg.cur);
 
 // Cada mensaje es el estado completo de la sala. Quien sabe algo que falta en lo recibido, contesta con lo suyo.
-const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())], g:cfg, s:recent(res, round) });
+const state = () => JSON.stringify({ n:round, p:Object.keys(players).sort().map(id => [id, players[id].v, players[id].name, players[id].out ? 1 : 0, players[id].seen || 0]), a:[admin.id, admin.v], w:wins, t:[clock.k, Math.max(0, clock.end - Date.now())], g:cfg, s:recent(res, round), q:recent(casts, round) });
 async function send(){
   clearTimeout(pending); pending = 0;
   if (!Object.keys(players).length && round === 1 && !clients.some(c => c.connected)) return;
@@ -284,8 +327,14 @@ async function receive(buf){
   const s = m.s && typeof m.s === 'object' ? m.s : {}, from = Math.max(round, m.n) - 10; let tell = 0;
   for (const r in s) if (/^\d+$/.test(r) && r > from && okRes(s[r]) && s[r].v > (res[r]?.v || 0)){ res[r] = s[r]; news = true; if (+r >= round) tell = +r; }
   for (const r in res) if (r > from && !(s[r]?.v >= res[r].v)) more = true;
+  const q = m.q && typeof m.q === 'object' ? m.q : {}, swapped = [];
+  for (const r in q) if (/^\d+$/.test(r) && r > from && q[r] && typeof q[r] === 'object') for (const id in q[r]){
+    const e = q[r][id], old = casts[r]?.[id]; if (!okCast(e) || !/^[a-z0-9]{1,20}$/.test(id)) continue;
+    if (!old || e[0] > old[0] || e[0] === old[0] && e[1] < old[1]){ (casts[r] ||= {})[id] = [e[0], e[1].slice(0, 40)]; news = true; if (old && +r === now && now === round && id !== me?.id) swapped.push(nameOf(id)); }
+  }
+  for (const r in casts) if (r > from) for (const id in casts[r]){ const a = casts[r][id], b = q[r]?.[id]; if (!b || b[0] !== a[0] || b[1] !== a[1]) more = true; }
   const was = cfg.m;
-  if (okCfg(m.g) && m.g.v > cfg.v){ cfg = { v:m.g.v, m:m.g.m, min:m.g.min, max:m.g.max, cur:m.g.cur }; news = true; paintMode(); }
+  if (okCfg(m.g) && m.g.v > cfg.v){ cfg = clean(m.g); news = true; paintMode(); }
   else if (cfg.v > (m.g?.v || 0)) more = true;
   if (Array.isArray(m.a) && typeof m.a[0] === 'string' && Number.isInteger(m.a[1]) && (m.a[1] > admin.v || m.a[1] === admin.v && m.a[0] > admin.id)){ admin = { id:m.a[0], v:m.a[1] }; news = true; }
   if (admin.v && !(m.a && m.a[0] === admin.id && m.a[1] === admin.v)) more = true;
@@ -294,26 +343,29 @@ async function receive(buf){
   for (const r in wins) if (!w[r]) more = true;
   // Viaja el tiempo que falta y no la hora, porque los relojes de los celulares no coinciden.
   const [k, left] = Array.isArray(m.t) ? m.t : [0, 0];
-  if (Number.isInteger(k) && k > clock.k && Number.isFinite(left)) setClock(k, Math.min(left, TURN));
+  if (Number.isInteger(k) && k > clock.k && Number.isFinite(left)) setClock(k, Math.min(left, 999000));
   else if (!(k >= clock.k)) more = true;
   if (m.n < round) more = true;
   if (more){ if (!pending) pending = setTimeout(send, 100 + Math.random() * 500); } else { clearTimeout(pending); pending = 0; }
   if (m.n > round) setRound(m.n, cfg.m !== was);
+  if (ensure()){ news = true; setTimeout(send, 0); }
   if (news){
     save();
     if (me && players[me.id].out){ me = null; store.set('sala-' + code, null); screen(); toast('Te sacaron de la sala. Podés volver a entrar.'); }
     draw();
+    if (me && swapped.length) toast(join(swapped) + (swapped.length > 1 ? ' cambiaron' : ' cambió') + ' de personaje.');
     if (me && who.length) notice(who);
     if (me && tell) results(tell);
   }
 }
-function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins, clock, cfg, res:recent(res, round) }); }
+function save(){ store.set('gente-' + code, players); store.set('extra-' + code, { admin, wins, clock, cfg, res:recent(res, round), casts:recent(casts, round) }); }
 
 function setRound(n, changed){
   round = n; shown = false; names = []; hide();
   for (const d of ['note', 'end', 'dlg']) if ($(d).open) $(d).close();
   store.set('ronda-' + code, n); draw();
-  if (me) toast((wins[n - 1]?.length ? winners(n - 1) + '. ' : '') + '¡Ronda ' + n + '! ' + (changed ? 'Ahora se juega a: ' + M().name : M().fresh));
+  const was = me && charOf(n - 1, me.id);
+  if (me) toast((was ? 'Eras ' + was + '. ' : '') + (wins[n - 1]?.length ? winners(n - 1) + '. ' : '') + '¡Ronda ' + n + '! ' + (changed ? 'Ahora se juega a: ' + M().name : M().fresh));
 }
 const nameOf = id => players[id]?.name || 'Alguien';
 const join = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
@@ -326,7 +378,7 @@ async function open(c){
   round = store.get('ronda-' + c) || 1;
   me = store.get('sala-' + c);
   players = store.get('gente-' + c) || {};
-  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; if (okCfg(x.cfg)) cfg = x.cfg; if (x.res) res = x.res; }
+  const x = store.get('extra-' + c); if (x){ admin = x.admin; wins = x.wins; if (x.clock) clock = x.clock; if (okCfg(x.cfg)) cfg = clean(x.cfg); if (x.casts) casts = x.casts; if (x.res) res = x.res; }
   if (me && !players[me.id]) players[me.id] = { v:me.v, name:me.name, out:false };
   clients = BROKERS.map(url => {
     const k = mqtt.connect(url, { protocolVersion:5, clean:true, reconnectPeriod:2000, connectTimeout:15000, keepalive:30, resubscribe:false });
@@ -356,7 +408,8 @@ function draw(){
   $('next').hidden = !isAdmin(); if ($('secs').textContent !== '¡Tiempo!' || $('clock').hidden) paint();
   $('how').hidden = !others.length;
   $('age').textContent = shown ? valueText(me.id) : '?';
-  $('age').className = shown && cfg.m === 'plata' ? 'long' : '';
+  $('age').className = shown && cfg.m !== 'edad' ? 'long' : '';
+  $('recast').hidden = cfg.m !== 'quien' || players[me.id].seen === round;
   const seen = players[me.id].seen === round;
   $('reveal').textContent = shown ? 'Tapar' : 'Ver ' + M().mine;
   $('tip').textContent = shown ? '¿Le habías pegado?' : seen ? 'Ya viste ' + M().yours + '. Volvés a jugar en la próxima ronda.' : 'Preguntales a los demás: ' + M().ask;
@@ -366,7 +419,8 @@ function draw(){
     const li = el('li', p.seen === round ? 'seen' : ''), card = el('button', 'card'), i = el('i');
     li.dataset.id = id; if (peek === id) li.classList.add('up');
     card.setAttribute('aria-label', 'Dar vuelta la tarjeta de ' + p.name);
-    i.append(el('em', '', '?'), el('b', cfg.m === 'plata' ? 'long' : '', valueText(id))); card.append(i);
+    i.append(el('em', '', '?'), el('b', cfg.m === 'edad' ? '' : 'long', valueText(id))); card.append(i);
+    if (cfg.m === 'quien') i.lastChild.style.fontSize = Math.max(13, Math.min(23, 200 / Math.max(...valueText(id).split(/[\s-]/).map(w => w.length)))) + 'px'; // que entre la palabra más larga
     card.onpointerdown = e => { if (e.button) return; if (peek === id) return hide(); show(id); peekAt = Date.now(); };
     card.onclick = e => { if (!e.detail) peek === id ? hide() : (show(id), later()); };
     card.oncontextmenu = e => e.preventDefault();
@@ -383,7 +437,7 @@ function draw(){
   $('nowins').hidden = !!top.length;
   $('rank').replaceChildren(...top.map(({ n, c }) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('strong'); a.textContent = n; b.textContent = c; li.append(a, b); return li; }));
   $('log').hidden = !Object.keys(wins).length;
-  $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r) + (res[r] ? '. ' + sorted(res[r]).map(x => nameOf(x[0]) + ' ' + offText(x).toLowerCase()).join(', ') : ''); return e; }));
+  $('rounds').replaceChildren(...Object.keys(wins).sort((a, b) => b - a).map(r => { const e = document.createElement('p'); e.textContent = 'Ronda ' + r + ': ' + winners(r) + (casts[r] ? '. ' + Object.keys(casts[r]).filter(id => players[id]).map(id => nameOf(id) + ' era ' + charOf(r, id)).join(', ') : '') + (res[r] ? '. ' + sorted(res[r]).map(x => nameOf(x[0]) + ' ' + offText(x).toLowerCase()).join(', ') : ''); return e; }));
 }
 // Apuntes: quedan solo en este celular, nunca se mandan a la sala.
 let notesKey = '';
@@ -396,7 +450,10 @@ function notes(){
 }
 $('notes').oninput = () => store.set('notas-' + code, { k:notesKey, text:$('notes').value });
 // Reloj del turno: lo maneja el admin y suena en cada celular.
-const TURN = 30000;
+// El tiempo se edita y queda guardado en este celular, uno por juego.
+const PER = { edad:30, plata:30, quien:60 };
+const per = () => store.get('segundos')?.[cfg.m] || PER[cfg.m];
+function setPer(){ const n = Math.round(Number($('per').value.replace(/\D/g, ''))) || PER[cfg.m], s = Math.min(999, Math.max(5, n)); store.set('segundos', { ...store.get('segundos'), [cfg.m]:s }); $('per').value = s; }
 let audio, wake;
 function setClock(k, left){ clock = { k, end:left > 0 ? Date.now() + left : 0 }; save(); run(); }
 function run(){
@@ -414,8 +471,8 @@ function paint(){
     tick = setTimeout(() => { $('clock').classList.remove('low'); wake?.release(); wake = null; paint(); }, 4000);
     return;
   }
-  if (on){ $('secs').textContent = Math.ceil(left / 1000); $('clock').classList.toggle('low', left <= 5000); }
-  $('clock').hidden = !on; $('stop').hidden = !isAdmin(); $('start').hidden = on || !isAdmin();
+  if (on){ const n = Math.ceil(left / 1000); $('secs').textContent = n < 60 ? n : Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); $('clock').classList.toggle('low', left <= 5000); }
+  $('clock').hidden = !on; $('stop').hidden = !isAdmin(); $('start').hidden = $('turnBox').hidden = on || !isAdmin(); if (document.activeElement !== $('per')) $('per').value = per();
   $('mute').hidden = !on || audio?.state === 'running';
 }
 // Los navegadores solo dejan sonar después de un toque en la página.
@@ -452,7 +509,7 @@ function paintMode(){
   document.documentElement.dataset.mode = k;
   document.querySelector('[name=theme-color]').content = m.color;
   $('title').textContent = m.title; document.title = m.title + ' | Otra ronda';
-  $('intro').textContent = 'Te toca ' + m.got + (k === 'edad' ? ' entre 1 y 105 años' : '') + '. Todos la ven, menos vos. Preguntá qué podés hacer y adivinala.';
+  $('intro').textContent = 'Te toca ' + m.got + (k === 'quien' ? '. Todos lo ven, menos vos. Hacé preguntas de sí o no y adivinalo.' : (k === 'edad' ? ' entre 1 y 105 años' : '') + '. Todos la ven, menos vos. Preguntá qué podés hacer y adivinala.');
   $('notes').placeholder = m.note;
   if (code && deckOf !== k) idea();
 }
@@ -460,7 +517,7 @@ const homePick = { mode:'edad' };
 Object.assign(homePick, picker($('homeMode'), k => { homePick.mode = k; paintMode(); }));
 const endPick = picker($('endMode'));
 homePick.legend('¿A qué juegan?'); endPick.legend('Próxima ronda');
-homePick.set(/[?&]juego=plata\b/.test(location.search) && !location.hash ? { ...cfg, m:'plata' } : cfg);
+homePick.set(location.hash ? cfg : { ...cfg, m:(location.search.match(/[?&]juego=(edad|plata|quien)\b/) || [])[1] || 'edad' });
 function screen(){ $('homeMode').hidden = $('other').hidden = !!code; paintMode(); $('home').hidden = !!me; $('room').hidden = !me; $('go').textContent = code ? 'Entrar a la sala' : 'Crear sala'; draw(); run(); }
 function remove(id){ const p = players[id]; players[id] = { ...p, v:p.v + 1, out:true }; save(); send(); draw(); }
 function toast(t){ $('toast').textContent = t; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => $('toast').hidden = true, 3000); }
@@ -468,7 +525,7 @@ function ask(t, fn){ $('q').textContent = t; $('yes').onclick = () => { $('dlg')
 // Aviso para todos cuando alguien mira su edad.
 function notice(who){
   names.push(...who);
-  $('noteText').textContent = join(names) + (names.length > 1 ? (cfg.m === 'edad' ? ' ya saben su edad.' : ' ya saben cuánta plata tienen.') : ' ya sabe ' + M().knows + '.');
+  $('noteText').textContent = join(names) + (names.length > 1 ? { edad:' ya saben su edad.', plata:' ya saben cuánta plata tienen.', quien:' ya saben quiénes son.' }[cfg.m] : ' ya sabe ' + M().knows + '.');
   if (!$('note').open) $('note').showModal();
 }
 let deck = [], deckOf = '';
@@ -476,7 +533,7 @@ function idea(){
   if (deckOf !== cfg.m) deck = [];
   deckOf = cfg.m;
   if (!deck.length) deck = M().ideas.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-  $('idea').textContent = M().pre + deck.pop() + '?';
+  $('idea').textContent = M().pre + deck.pop() + (M().pre ? '?' : '');
 }
 
 $('form').onsubmit = async e => {
@@ -488,13 +545,13 @@ $('form').onsubmit = async e => {
   $('err').hidden = true; $('go').disabled = true;
   try {
     const creator = !code;
-    if (creator) cfg = { ...chosen, v:1 };
+    if (creator) cfg = { ...clean(chosen), v:1 };
     if (!code){ const c = rnd(10); history.replaceState(null, '', location.pathname + '#' + c); await open(c); }
     me = { id:rnd(8), name, v:1 };
     players[me.id] = { v:1, name, out:false };
     if (creator || admin.v && (!admin.id || players[admin.id]?.out)) admin = { id:me.id, v:admin.v + 1 };
     store.set('sala-' + code, me); store.set('nombre', name);
-    save(); send(); screen(); scrollTo(0, 0); medir(creator ? 'sala_creada' : 'sala_entrada', { juego:cfg.m });
+    ensure(); save(); send(); screen(); scrollTo(0, 0); medir(creator ? 'sala_creada' : 'sala_entrada', { juego:cfg.m });
   } catch { $('err').textContent = 'No se pudo conectar. Revisá internet y recargá la página.'; $('err').hidden = false; }
   finally { $('go').disabled = false; }
 };
@@ -522,7 +579,7 @@ function showOff(){
 }
 function endRound(swap){
   if (!isAdmin()) return;
-  endPick.set(swap ? { ...cfg, m:cfg.m === 'edad' ? 'plata' : 'edad' } : cfg);
+  endPick.set(swap ? { ...cfg, m:Object.keys(MODES)[(Object.keys(MODES).indexOf(cfg.m) + 1) % 3] } : cfg);
   const plata = cfg.m === 'plata', old = res[round];
   dirty = false;
   $('endQ').textContent = plata ? 'Fin de la ronda ' + round : '¿Alguien acertó en la ronda ' + round + '?';
@@ -542,7 +599,9 @@ function endRound(swap){
 }
 $('next').onclick = () => endRound(false);
 $('swap').onclick = () => endRound(true);
-$('start').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, TURN); send(); } };
+$('start').onclick = () => { if (isAdmin()){ setPer(); setClock(clock.k + 1, Number($('per').value) * 1000); send(); } };
+$('per').onchange = setPer; $('per').onfocus = () => $('per').select();
+$('recast').onclick = () => ask('¿Cambiar tu personaje por otro? Sirve si los demás no lo conocen.', () => { deal(round, me.id); save(); send(); draw(); toast('Listo, ya tenés otro personaje.'); });
 $('stop').onclick = () => { if (isAdmin()){ setClock(clock.k + 1, 0); send(); } };
 $('endNo').onclick = () => $('end').close();
 $('endYes').onclick = () => {
@@ -552,11 +611,12 @@ $('endYes').onclick = () => {
     dirty = false; showOff(); label(); save(); send(); draw(); return;
   }
   const g = endPick.get(), was = cfg.m; if (!g) return;
-  if (['m', 'min', 'max', 'cur'].some(k => g[k] !== cfg[k])){ cfg = { ...g, v:cfg.v + 1 }; paintMode(); }
+  if (['m', 'min', 'max', 'cur', 'cats', 'own'].some(k => String(g[k]) !== String(cfg[k]))){ cfg = { ...clean(g), v:cfg.v + 1 }; paintMode(); }
   wins[round] = [...document.querySelectorAll('#pick input:checked')].map(c => c.value);
   medir('ronda', { juego:was, jugadores:live().length });
   if (clock.end > Date.now()) setClock(clock.k + 1, 0);
-  save(); setRound(round + 1, cfg.m !== was); send();
+  if (cfg.m === 'quien') for (const [id] of live()) deal(round + 1, id);
+  setRound(round + 1, cfg.m !== was); save(); send();
 };
 $('leave').onclick = () => {
   const heir = live().find(([id]) => id !== me.id);
